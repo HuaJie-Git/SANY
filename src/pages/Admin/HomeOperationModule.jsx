@@ -1,9 +1,11 @@
+import { markets, marketSummary } from './splashMarkets';
 import { releaseOldImages } from './splashMedia';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useBlocker } from 'react-router-dom';
 import {
   TARGET_REGIONS,
   getHomeModuleItems,
+  splashEffectiveTime,
   saveHomeModuleItem,
   takeOfflineHomeModuleItem,
   publishHomeModuleItem,
@@ -413,7 +415,7 @@ const HomeOperationModule = ({
               className="h-8 px-3 border border-gray-300 rounded-md text-[13px] w-[144px] bg-white focus:outline-none focus:border-[#1668c7]"
             >
               <option value="">全部国区</option>
-              {TARGET_REGIONS.map((r) => (
+              {(splash ? [TARGET_REGIONS[0], ...markets] : TARGET_REGIONS).map((r) => (
                 <option key={r.code} value={r.code}>
                   {REGION_NAME_MAP[r.code]?.name || r.label}
                 </option>
@@ -506,7 +508,7 @@ const HomeOperationModule = ({
                       <th className="px-3 py-3 text-start w-[116px] whitespace-nowrap">投放国区</th>
                       <th className="px-3 py-3 text-start w-[152px] whitespace-nowrap">投放时段</th>
                       <th className="px-3 py-3 text-start w-[88px] whitespace-nowrap">状态</th>
-                      <th className="px-3 py-3 text-start w-[60px] whitespace-nowrap">顺序</th>
+                      {splash ? <th className="px-3 py-3 text-start w-[108px]">实际生效时间</th> : <th className="px-3 py-3 text-start w-[60px] whitespace-nowrap">顺序</th>}
                     </>
                   )}
 
@@ -605,7 +607,7 @@ const HomeOperationModule = ({
                             </div>
                           </td>
                           <td className="px-3 py-3 overflow-hidden">
-                            <div className="truncate"><HomeRegionCell value={item} /></div>
+                            {splash ? <button className="block w-full text-start truncate hover:text-[#1668c7]" title={marketSummary(item)} onClick={() => setPreviewItem(item)}>{marketSummary(item)}</button> : <div className="truncate"><HomeRegionCell value={item} /></div>}
                           </td>
                           <td className="px-3 py-3 whitespace-nowrap">
                             <HomeTimeRangeCell start={item.start} end={item.end} />
@@ -613,7 +615,11 @@ const HomeOperationModule = ({
                           <td className="px-3 py-3 whitespace-nowrap">
                             <HomeStatusBadge item={item} />
                           </td>
-                          <td className="px-3 py-3 ops-tabular text-[#4b5565] whitespace-nowrap">{item.sort}</td>
+                          <td className="px-3 py-3 ops-tabular text-[#4b5565] whitespace-nowrap">
+                            {splash ? (splashEffectiveTime(item) && splashEffectiveTime(item) <= Date.now()
+                              ? new Date(splashEffectiveTime(item)).toLocaleString('sv-SE', { dateStyle: 'short', timeStyle: 'short' }).split(' ').map(part => <div key={part}>{part}</div>)
+                              : '—') : item.sort}
+                          </td>
                         </>
                       )}
 

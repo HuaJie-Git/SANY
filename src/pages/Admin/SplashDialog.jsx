@@ -2,11 +2,12 @@ import { releaseOldImages } from "./splashMedia";
 import { useState, useEffect, useRef } from "react";
 import {
   SUPPORTED_LANGUAGES,
-  TARGET_REGIONS,
   validatePublishItem,
   getHomeModuleItems,
 } from "../../admin/homeOperationStorage";
 
+import { SplashChoices } from "./SplashChoices";
+import { markets, labelFor } from "./splashMarkets";
 import "./splash.css";
 
 const EN = "en-US";
@@ -19,17 +20,20 @@ const pages = { "/asset": "资产", "/profile": "我的", "/ai": "AI 助手" };
 function initial(item) {
   const images = { ...item?.languages };
   if (item?.cover && !images["zh-CN"]) images["zh-CN"] = { cover: item.cover };
+  const previous =
+    item?.targetRegions ?? (item?.targetRegion ? [item.targetRegion] : []);
+  // 沿用已保存的广告范围，旧版素材与国区的绑定不再参与选图。
+  const saved = { ...item };
+  delete saved.languageRegions;
   return {
     title: "",
     sort: 100,
     start: "",
     end: "",
     link: "",
-    ...item,
+    ...saved,
     languages: images,
-    targetRegions: item
-      ? (item.targetRegions ?? (item.targetRegion ? [item.targetRegion] : []))
-      : ["ALL"],
+    targetRegions: previous,
     extra: {
       frequency: "每日首次",
       displayDuration: 5,
@@ -90,6 +94,20 @@ function Form({
 }) {
   const readOnly = !onSave;
   const [d, set] = useState(() => initial(item));
+
+  const [expanded, expand] = useState(false);
+  const globalScope = d.targetRegions.includes("ALL");
+  const areas = globalScope
+    ? markets
+    : markets.filter((m) => d.targetRegions.includes(m.code));
+  const uploaded = languages.filter((l) => d.languages[l.code]?.cover).length;
+  function selectRegions(codes) {
+    change({
+      targetRegions: codes || [],
+      scopeMode: codes?.includes("ALL") ? "all" : "include",
+      excludedRegions: [],
+    });
+  }
   const [error, warn] = useState("");
   const [busy, lock] = useState(false);
   const [dirty, mark] = useState(false);
@@ -167,9 +185,7 @@ function Form({
     }
   }
   function check() {
-    if (!Number.isInteger(+d.sort) || +d.sort < 1 || +d.sort > 9999)
-      return "优先顺序须为 1 到 9999 的整数";
-    if (!regions.length) return "请选择投放国区";
+    if (!regions.length) return "请至少选择一个投放国区";
     if (!english) return "请上传英文通用图";
     if (target === "站内页面" && !Object.hasOwn(pages, d.link))
       return "请选择可用的站内页面";
@@ -275,23 +291,13 @@ function Form({
         <fieldset disabled={readOnly || busy}>
           <h3>投放设置</h3>
           <div className="sp-pair">
-            <label>
+            <label style={{ gridColumn: "1 / -1" }}>
               广告名称
               <input
                 required
                 maxLength={120}
                 value={d.title}
                 onChange={(ev) => change({ title: ev.target.value })}
-              />
-            </label>
-            <label>
-              优先顺序
-              <input
-                type="number"
-                min="1"
-                max="9999"
-                value={d.sort}
-                onChange={(ev) => change({ sort: ev.target.value })}
               />
             </label>
             {["start", "end"].map((key, i) => (
@@ -302,26 +308,6 @@ function Form({
                   value={d[key]}
                   onChange={(ev) => change({ [key]: ev.target.value })}
                 />
-              </label>
-            ))}
-          </div>
-          <div className="sp-regions">
-            {TARGET_REGIONS.map(({ code, label }) => (
-              <label key={code}>
-                <input
-                  type="checkbox"
-                  checked={regions.includes(code)}
-                  onChange={(ev) => {
-                    change({
-                      targetRegions: !ev.target.checked
-                        ? regions.filter((x) => x !== code)
-                        : code === "ALL"
-                          ? ["ALL"]
-                          : [...regions.filter((x) => x !== "ALL"), code],
-                    });
-                  }}
-                />
-                {code === "ALL" ? "全球" : label.split(" (")[0]}
               </label>
             ))}
           </div>
@@ -400,27 +386,75 @@ function Form({
               </select>
             )}
           </div>
-          <h3>
-            语言素材 <small>建议 9:16 竖图 · JPG / PNG / WebP ≤ 5 MB</small>
+          <h3 className="sp-lang-title">
+            投放国区 <span className="sp-star">*</span>
+            <small className="sp-progress">已选 {areas.length} 个国区</small>
           </h3>
+          {readOnly ? (
+            <p>
+              {globalScope
+                ? "全球"
+                : areas.map((m) => m.label).join("、") || "未选择"}
+            </p>
+          ) : (
+            <>
+              <button
+                type="button"
+                className="sp-scope-button"
+                aria-expanded={expanded}
+                onClick={() => expand(!expanded)}
+              >
+                <span>
+                  {globalScope
+                    ? "全球"
+                    : areas.length
+                      ? areas
+                          .slice(0, 6)
+                          .map((m) => m.label)
+                          .join("、") + (areas.length > 6 ? " 等" : "")
+                      : "选择国家或地区"}
+                </span>
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 16 16"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="m3 6 5 5 5-5"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </button>
+              {expanded && (
+                <SplashChoices areas={areas} onChange={selectRegions} />
+              )}
+            </>
+          )}
+          <h3 className="sp-lang-title sp-assets">
+            语言素材
+            <small>9:16 竖图 · JPG / PNG / WebP ≤ 5 MB</small>
+            <small className="sp-progress">已上传 {uploaded} 张</small>
+          </h3>
+          <p className="sp-fallback">
+            所选国区共用以下素材，按 APP 当前语言展示，缺图时使用英文通用图。
+          </p>
           <div className="sp-line sp-head">
-            <span>语言</span>
-            <span>标题</span>
+            <span>素材语言</span>
             <span>开屏图片</span>
           </div>
-          {languages.map(({ label, code, dir }) => {
+          {languages.map(({ label, code }) => {
             const v = d.languages[code] || {};
             return (
               <div key={code} className="sp-line">
-                <span>{code === EN ? "英文（通用）" : label}</span>
-                <input
-                  dir={dir}
-                  lang={code}
-                  aria-label={label + "标题"}
-                  value={v.title || ""}
-                  maxLength={120}
-                  onChange={(ev) => row(code, { title: ev.target.value })}
-                />
+                <span>
+                  {labelFor(code)}
+                  {code === EN && <span className="sp-star"> *</span>}
+                </span>
                 <div className="sp-material">
                   {v.cover && (
                     <span
@@ -434,14 +468,24 @@ function Form({
                       <Picture src={v.cover} alt={label} />
                     </span>
                   )}
-                  <button
-                    type="button"
-                    onClick={(ev) =>
-                      ev.currentTarget.nextElementSibling.click()
-                    }
-                  >
-                    {v.cover ? "更换" : "上传图片"}
-                  </button>
+                  {readOnly && !v.cover && (
+                    <span>
+                      {code === EN || !english ? "未上传" : "使用英文图"}
+                    </span>
+                  )}
+                  {!readOnly && (
+                    <button
+                      aria-label={
+                        labelFor(code) + (v.cover ? "更换图片" : "上传图片")
+                      }
+                      type="button"
+                      onClick={(ev) =>
+                        ev.currentTarget.nextElementSibling.click()
+                      }
+                    >
+                      {v.cover ? "更换" : "上传图片"}
+                    </button>
+                  )}
                   <input
                     hidden
                     aria-label={label + "图片"}
@@ -452,7 +496,7 @@ function Form({
                       ev.target.value = "";
                     }}
                   />
-                  {v.cover && (
+                  {!readOnly && v.cover && (
                     <button
                       type="button"
                       onClick={() => {

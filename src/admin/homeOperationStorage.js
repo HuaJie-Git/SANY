@@ -1,7 +1,7 @@
 /**
  * 首页独立运营配置模块数据与状态管理层（R-004 国内平台参考、国区投放与多语言）
  * 模块：广告管理（开屏广告、首页轮播）、活动管理、优惠券管理（模板/发放/记录）、行业动态
- * 规则：各业务独立存储，多语言由后台配置，国区为投放条件（当前租户国区优先），到期自动计算下线
+ * 规则：各业务独立存储，多语言由后台配置，开屏广告按注册国区投放，其他模块沿用租户国区优先，到期自动计算下线
  */
 
 // 13 种系统支持语言（R-004 用户确认，阿拉伯语包含 RTL 文本方向）
@@ -1005,12 +1005,10 @@ export function getHomeModuleItems(moduleKey) {
     } catch {
       // ignore
     }
-    return sortItems(
-      initial.map((it) => ({
-        ...it,
-        status: computeHomeItemStatus(it),
-      }))
-    );
+    const seeded = initial.map((it) => ({ ...it, status: computeHomeItemStatus(it) }));
+    return moduleKey === 'splash'
+      ? seeded.sort((a, b) => splashEffectiveTime(b) - splashEffectiveTime(a))
+      : sortItems(seeded);
   }
 
   const parsed = JSON.parse(raw);
@@ -1044,6 +1042,9 @@ export function getHomeModuleItems(moduleKey) {
     status: computeHomeItemStatus(item),
   }));
 
+  if (moduleKey === 'splash') {
+    return updatedItems.sort((a, b) => splashEffectiveTime(b) - splashEffectiveTime(a));
+  }
   return sortItems(updatedItems);
 }
 
@@ -1102,6 +1103,13 @@ export function saveHomeModuleItem(moduleKey, itemData, isDraft = false) {
 
   let newItems;
   const existingIndex = items.findIndex((it) => it.id === record.id);
+  if (moduleKey === 'splash') {
+    const previous = items[existingIndex];
+    const continuing = previous && ['待开始', '展示中'].includes(computeHomeItemStatus(previous));
+    record.publishedAt = isDraft ? null : continuing
+      ? previous.publishedAt || previous.createdAt || previous.start
+      : nowIso;
+  }
   if (existingIndex >= 0) {
     newItems = items.map((it) => (it.id === record.id ? record : it));
   } else {
@@ -1177,6 +1185,7 @@ export function publishHomeModuleItem(moduleKey, itemId) {
       return {
         ...it,
         status: newStatus,
+        ...(moduleKey === 'splash' ? { publishedAt: new Date().toISOString() } : {}),
         manualOffline: false,
         updatedAt: new Date().toISOString(),
       };
@@ -2078,3 +2087,10 @@ export function resetMyCouponsDemo() {
 }
 
 export const useCouponDemo = redeemCouponDemo;
+
+
+// 开屏广告取发布和排期开始两者中较晚的时间，编辑素材不重置发布时间。
+export function splashEffectiveTime(item) {
+  if (item.status === '草稿' || !item.start) return 0;
+  return Math.max(Date.parse(item.start) || 0, Date.parse(item.publishedAt || item.createdAt) || 0);
+}
