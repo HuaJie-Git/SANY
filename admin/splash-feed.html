@@ -14,7 +14,13 @@
       (r.includes("ALL") || (region && r.includes(region)))
     );
   }
-  async function pick({ region, language, seen }) {
+  // 先按注册国区、排期和频次确定唯一广告，选图失败不改选其他广告。
+  function selectAd(region, seen) {
+    const effective = (x) =>
+      Math.max(
+        Date.parse(x.start),
+        Date.parse(x.publishedAt || x.createdAt) || 0,
+      );
     const global = (x) => (x.targetRegions || [x.targetRegion]).includes("ALL");
     const list = records().filter(
       (x) =>
@@ -22,24 +28,39 @@
         (!seen[x.id] || seen[x.id] !== x.extra?.frequency),
     );
     list.sort(
-      (a, b) => Number(global(a)) - Number(global(b)) || a.sort - b.sort,
+      (a, b) =>
+        Number(global(a)) - Number(global(b)) || effective(b) - effective(a),
     );
-    const x = list[0];
-    if (!x) return null;
+    return list[0];
+  }
+  // 国区只决定投放资格。同一条广告的所有投放国区共用语言素材。
+  function selectMaterial(x, language) {
     const dict = x.languages || {};
-    const locale = Object.keys(dict).find(
-      (k) => k.split("-")[0] === language.split("-")[0],
-    );
-    const own =
-      dict[language]?.cover ||
-      dict[locale]?.cover ||
-      (language.startsWith("zh") && x.cover);
-    const material = own
-      ? dict[language]?.cover
-        ? dict[language]
-        : dict[locale]
-      : dict["en-US"];
-    const src = own || dict["en-US"]?.cover;
+    const requested = String(language || "en")
+      .replaceAll("_", "-")
+      .toLowerCase();
+    const base = requested.split("-")[0];
+    const traditional = /^zh-(hant|tw|hk|mo)(-|$)/.test(requested);
+    const localKey =
+      Object.keys(dict).find(
+        (k) => k.toLowerCase() === requested && dict[k]?.cover,
+      ) ||
+      (!traditional &&
+        Object.keys(dict).find(
+          (k) => k.toLowerCase().split("-")[0] === base && dict[k]?.cover,
+        ));
+    const material =
+      dict[localKey] ||
+      (base === "zh" && !traditional && x.cover
+        ? { cover: x.cover }
+        : x.languages?.["en-US"]);
+    return { material, rtl: Boolean(localKey && base === "ar") };
+  }
+  async function pick({ region, language, seen }) {
+    const x = selectAd(region, seen);
+    if (!x) return null;
+    const { material, rtl } = selectMaterial(x, language);
+    const src = material?.cover;
     if (!src) return null;
     let blob;
     if (src.startsWith("/splash-media/"))
@@ -60,12 +81,12 @@
       blob,
       fill: material?.fill,
       position: material?.position,
-      title: material?.title || dict["en-US"]?.title,
+      title: material?.title || x.languages?.["en-US"]?.title,
       id: x.id,
       end: x.end,
       extra: x.extra,
       link: x.link,
-      rtl: own && language.startsWith("ar"),
+      rtl,
     };
   }
   addEventListener("message", async (ev) => {
