@@ -1,3 +1,4 @@
+import LaunchAd from './LaunchAd'
 import React, { useState, useRef, useEffect, useLayoutEffect, useCallback } from 'react';
 import PhoneFrame from '../../components/PhoneFrame/PhoneFrame';
 import TopNav from '../../components/TopNav/TopNav';
@@ -199,6 +200,11 @@ const Home = () => {
   // 每次进入首页先回到 SanVIST 总览；事业部切换仅在当前使用会话内生效。
   const [currentDivisionId, setCurrentDivisionId] = useState('sanvist');
   const [showDivisionSwitcher, setShowDivisionSwitcher] = useState(false);
+  const [launching, setLaunching] = useState(import.meta.env.DEV && location.hostname === '127.0.0.1')
+  const finishLaunch = useCallback((tab) => {
+    setLaunching(false)
+    if (tab) setActiveTab(tab)
+  }, [])
   const [experienceMode, setExperienceMode] = useState(() => window.localStorage.getItem('sanvist_experience_mode') === '1');
   const [showLoginPrompt, setShowLoginPrompt] = useState(false);
   const [showCustomerVoice, setShowCustomerVoice] = useState(false);
@@ -1667,7 +1673,7 @@ const Home = () => {
       onCloseLogin={() => setShowLoginPrompt(false)}
       onLogin={handleLogin}
       overlay={
-        showDivisionSwitcher ? (
+        launching ? <LaunchAd onExit={finishLaunch} /> : showDivisionSwitcher ? (
           <DivisionSwitcher
             divisions={BUSINESS_SCOPES}
             currentDivision={currentDivision}
