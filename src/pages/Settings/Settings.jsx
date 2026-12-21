@@ -1,8 +1,26 @@
 import React, { useState } from 'react';
 
+const languages = [
+  { label: '跟随系统', value: 'system' },
+  { label: '简体中文', value: 'zh-CN' },
+  { label: 'English', value: 'en-US' },
+  { label: 'Español', value: 'es-ES' },
+  { label: 'Français', value: 'fr-FR' },
+  { label: 'Português', value: 'pt-PT' },
+  { label: 'العربية', value: 'ar-SA' },
+  { label: 'ไทย', value: 'th-TH' },
+  { label: 'Deutsch', value: 'de-DE' },
+  { label: 'Italiano', value: 'it-IT' },
+  { label: 'ភាសាខ្មែរ', value: 'km-KH' },
+  { label: 'Русский', value: 'ru-RU' },
+  { label: '한국어', value: 'ko-KR' },
+  { label: 'Bahasa Melayu', value: 'ms-MY' },
+  { label: 'Tiếng Việt', value: 'vi-VN' },
+];
+
 const Settings = ({ onBack, onLogout }) => {
   const [toastMessage, setToastMessage] = useState('');
-  const [currentLanguage, setCurrentLanguage] = useState('跟随系统');
+  const [currentLanguage, setCurrentLanguage] = useState(() => localStorage.getItem('sanvist_app_language') || 'system');
   const [showLanguageModal, setShowLanguageModal] = useState(false);
   const [showHelpModal, setShowHelpModal] = useState(false);
   const [showCallModal, setShowCallModal] = useState(false);
@@ -24,17 +42,6 @@ const Settings = ({ onBack, onLogout }) => {
   const handleCheckVersion = () => {
     showToast('当前已是最新版本 V4.9.45');
   };
-
-  const languages = [
-    { label: '跟随系统', value: '跟随系统' },
-    { label: '简体中文', value: '简体中文' },
-    { label: 'English', value: 'English' },
-    { label: 'Español', value: 'Español' },
-    { label: 'Français', value: 'Français' },
-    { label: 'Português', value: 'Português' },
-    { label: 'العربية', value: 'العربية' },
-    { label: 'ไทย', value: 'ไทย' },
-  ];
 
   const helpTopics = [
     {
@@ -85,7 +92,7 @@ const Settings = ({ onBack, onLogout }) => {
         >
           <span className="text-[15px] text-[#1a1a1a] font-normal">语言</span>
           <div className="flex items-center gap-1 text-[#2c3038] text-[14px]">
-            <span>{currentLanguage}</span>
+            <span>{languages.find(lang => lang.value === currentLanguage)?.label || '跟随系统'}</span>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <polyline points="9 18 15 12 9 6" />
             </svg>
@@ -197,6 +204,8 @@ const Settings = ({ onBack, onLogout }) => {
                   key={lang.value}
                   type="button"
                   onClick={() => {
+                    if (lang.value === 'system') localStorage.removeItem('sanvist_app_language');
+                    else localStorage.setItem('sanvist_app_language', lang.value);
                     setCurrentLanguage(lang.value);
                     setShowLanguageModal(false);
                     showToast(`语言已切换至：${lang.label}`);

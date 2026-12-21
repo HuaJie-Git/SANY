@@ -11,27 +11,44 @@ function context() {
   const tenant = guest
     ? {}
     : JSON.parse(localStorage.getItem("sanvist_current_tenant") || "{}");
-  const raw =
-    query.get("tenantRegion") ||
-    tenant.countryCode ||
-    tenant.region ||
-    query.get("userRegion") ||
-    user.countryCode ||
-    user.country ||
-    "";
+  // 兼容注册原型已保存的区号。先按注册国区选广告，再按 APP 界面语言选图。
+  const raw = guest
+    ? ""
+    : String(
+        user.countryCode ||
+          user.country ||
+          user.phoneCode ||
+          query.get("userRegion") ||
+          "",
+      ).trim();
   const region =
-    {
-      中国: "CN",
-      美国: "US",
-      德国: "DE",
-      沙特阿拉伯: "SA",
-      泰国: "TH",
-      越南: "VN",
-      俄罗斯: "RU",
-      巴西: "BR",
-    }[raw] || (/^[a-z]{2}$/i.test(raw) ? raw.toUpperCase() : "");
+    new Map([
+      ["中国", "CN"],
+      ["中国大陆", "CN"],
+      ["美国", "US"],
+      ["德国", "DE"],
+      ["沙特阿拉伯", "SA"],
+      ["泰国", "TH"],
+      ["越南", "VN"],
+      ["俄罗斯", "RU"],
+      ["巴西", "BR"],
+      ["马来西亚", "MY"],
+      ["印度尼西亚", "ID"],
+      ["西班牙", "ES"],
+      ["+86", "CN"],
+      ["+66", "TH"],
+      ["+84", "VN"],
+      ["+60", "MY"],
+      ["+62", "ID"],
+      ["+966", "SA"],
+      ["+49", "DE"],
+      ["+34", "ES"],
+    ]).get(raw) || (/^[a-z]{2}$/i.test(raw) ? raw.toUpperCase() : "");
   const language =
-    query.get("adLanguage") || user.language || navigator.language || "en-US";
+    query.get("adLanguage") ||
+    localStorage.getItem("sanvist_app_language") ||
+    navigator.language ||
+    "en-US";
   const key = JSON.stringify([
     "splash",
     guest ? "guest" : user.id || user.phone || "default",
