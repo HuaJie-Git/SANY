@@ -1,0 +1,83 @@
+<!doctype html><meta charset="utf-8" />
+<script type="module">
+  // 本地双端原型只向指定 APP 返回本次可展示的素材。
+  const origin = "http://127.0.0.1:5173";
+  const records = () =>
+    JSON.parse(localStorage.getItem("sanvist_home_splash_items") || "[]");
+  function eligible(x, region) {
+    const r = x.targetRegions || [x.targetRegion];
+    return (
+      !x.manualOffline &&
+      ["展示中", "待开始"].includes(x.status) &&
+      Date.parse(x.start) <= Date.now() &&
+      Date.now() < Date.parse(x.end) &&
+      (r.includes("ALL") || (region && r.includes(region)))
+    );
+  }
+  async function pick({ region, language, seen }) {
+    const global = (x) => (x.targetRegions || [x.targetRegion]).includes("ALL");
+    const list = records().filter(
+      (x) =>
+        eligible(x, region) &&
+        (!seen[x.id] || seen[x.id] !== x.extra?.frequency),
+    );
+    list.sort(
+      (a, b) => Number(global(a)) - Number(global(b)) || a.sort - b.sort,
+    );
+    const x = list[0];
+    if (!x) return null;
+    const dict = x.languages || {};
+    const locale = Object.keys(dict).find(
+      (k) => k.split("-")[0] === language.split("-")[0],
+    );
+    const own =
+      dict[language]?.cover ||
+      dict[locale]?.cover ||
+      (language.startsWith("zh") && x.cover);
+    const material = own
+      ? dict[language]?.cover
+        ? dict[language]
+        : dict[locale]
+      : dict["en-US"];
+    const src = own || dict["en-US"]?.cover;
+    if (!src) return null;
+    let blob;
+    if (src.startsWith("/splash-media/"))
+      blob = await (
+        await (await caches.open("sanvist-splash-v1")).match(src)
+      ).blob();
+    else if (src.startsWith("/images/") || src.startsWith("data:image/"))
+      blob = await (await fetch(src)).blob();
+    if (
+      !blob ||
+      !records().some(
+        (y) =>
+          y.id === x.id && y.updatedAt === x.updatedAt && eligible(y, region),
+      )
+    )
+      return null;
+    return {
+      blob,
+      fill: material?.fill,
+      position: material?.position,
+      title: material?.title || dict["en-US"]?.title,
+      id: x.id,
+      end: x.end,
+      extra: x.extra,
+      link: x.link,
+      rtl: own && language.startsWith("ar"),
+    };
+  }
+  addEventListener("message", async (ev) => {
+    if (
+      ev.origin !== origin ||
+      ev.source !== parent ||
+      ev.data?.type !== "splash-request"
+    )
+      return;
+    parent.postMessage(
+      { type: "splash-result", ad: await pick(ev.data).catch(() => null) },
+      origin,
+    );
+  });
+</script>
