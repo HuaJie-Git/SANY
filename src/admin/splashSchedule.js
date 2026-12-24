@@ -38,34 +38,17 @@ function compareAds(a,b) {
     effectiveTime(b) - effectiveTime(a) || published(b) - published(a)
 }
 
-export function priorityReason(a,b) {
-  if ((a.schedule || 'range') !== (b.schedule || 'range')) return modes[a.schedule || 'range'] + '优先'
-  if (globalScope(a) !== globalScope(b)) return '定向国区优先'
-  if (effectiveTime(a) !== effectiveTime(b)) return '生效较晚'
-  return published(a) !== published(b) ? '发布较晚' : '同级按列表顺序'
-}
-
-// 按排期边界切分，再合并竞争广告完全相同的国区。频次因用户而异，此处展示均可投放时的顺序。
-export function scheduleImpact(ad, records, codes, now = Date.now()) {
-  const others = records.filter(b => overlaps(ad,b) && end(b) > now)
-  if (!others.length || end(ad) <= now) return []
-  const points = [...new Set([start(ad),end(ad), ...others.flatMap(b =>
-    [Math.max(start(ad),start(b)), Math.min(end(ad),end(b))])])].sort((a,b) => a-b)
-  const scope = globalScope(ad) ? codes : regions(ad)
-  const rows = []
-  for (let i=1; i<points.length; i++) {
-    const from = points[i-1], to = points[i]
-    if (to <= now) continue
-    const active = others.filter(b => start(b) <= from && end(b) >= to)
-    const groups = new Map()
-    for (const code of scope) {
-      const contenders = active.filter(b => globalScope(b) || regions(b).includes(code))
-      if (!contenders.length) continue
-      const key = JSON.stringify(contenders.map(b => b.id))
-      if (!groups.has(key)) groups.set(key, { from, to, countries: [], order: [ad,...contenders].sort(compareAds) })
-      groups.get(key).countries.push(code)
-    }
-    rows.push(...groups.values())
-  }
-  return rows
+// 发布提示只说明重叠范围内的先后关系，个人频次在启动时核对。
+export function overlapNotice(draft, records, now = Date.now()) {
+  const others = records.filter(other => overlaps(draft, other) && end(other) > now)
+  if (!others.length) return ''
+  const previous = records.find(other => other.id === draft.id)
+  const publishedAt = previous && live(previous)
+    ? previous.publishedAt || previous.createdAt || previous.start
+    : new Date(now).toISOString()
+  const ad = { ...draft, status: '展示中', publishedAt }
+  const order = others.map(other => compareAds(ad, other))
+  if (order.every(n => n < 0)) return '本条广告将暂时代替原广告展示，原广告不会下线。'
+  if (order.every(n => n > 0)) return '原广告仍优先展示，本条广告不会覆盖原广告。'
+  return '按排期和投放范围择一展示，原广告不会下线。'
 }

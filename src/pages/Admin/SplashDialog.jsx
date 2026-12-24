@@ -1,4 +1,4 @@
-import { modes, scheduleImpact, priorityReason, dayRange } from "../../admin/splashSchedule";
+import { modes, overlapNotice, dayRange } from "../../admin/splashSchedule";
 import { releaseOldImages } from "./splashMedia";
 import { useState, useEffect, useRef, useCallback } from "react";
 import {
@@ -202,7 +202,8 @@ function Form({
       return "请输入有效的网页地址";
     return validatePublishItem(d, "splash").error;
   }
-  const [review, setReview] = useState(null);
+  const conflict = useRef(null);
+  const [notice, setNotice] = useState("");
   async function save(draft, approved) {
     if (busy) return;
     const problem = !d.title.trim() ? "请填写广告名称" : !draft && check();
@@ -221,12 +222,10 @@ function Form({
         return;
       }
       if (!draft) {
-        const continuing = item && ["展示中","待开始"].includes(item.status);
-        const ad = { ...d, publishedAt: continuing ? item.publishedAt || item.createdAt || item.start : new Date().toISOString() };
-        const rows = scheduleImpact(ad, getHomeModuleItems("splash"), countryCodes);
-        const signature = JSON.stringify(rows.map(r => [r.from,r.to,r.countries,r.order.map(a => [a.id,a.updatedAt])]));
-        if (rows.length && approved !== signature) {
-          setReview({ ad, rows, signature });
+        const result = overlapNotice(d, getHomeModuleItems("splash"));
+        if (result && result !== approved) {
+          setNotice(result);
+          conflict.current.showModal();
           return;
         }
       }
@@ -298,8 +297,18 @@ function Form({
           ×
         </button>
       </header>
-      {review && <PriorityDialog {...review} cancel={() => setReview(null)}
-        publish={() => { setReview(null); save(false, review.signature); }} />}
+      <dialog ref={conflict} className="sp-modal sp-conflict" aria-labelledby="sp-confirm-text">
+        <strong id="sp-confirm-text">投放排期重叠，是否继续发布？</strong>
+        <p>仅在重叠的国区和时段内，{notice}</p>
+        <p>优先广告到期、下线或达到频次上限后，自动展示下一条符合条件的广告。</p>
+        <footer>
+          <button onClick={() => conflict.current.close()}>返回修改</button>
+          <button className="sp-main" onClick={() => {
+            conflict.current.close();
+            save(false, notice);
+          }}>继续发布</button>
+        </footer>
+      </dialog>
       <dialog ref={zoom} className="sp-zoom" onClick={() => zoom.current.close()}>
         <button aria-label="关闭大图">×</button>
         <img alt="查看开屏素材" />
@@ -420,16 +429,18 @@ function Form({
               )}
             </>
           )}
-          <h3 className="sp-lang-title sp-assets">
-            语言素材
-            <small>9:16 竖图 · JPG / PNG / WebP / GIF · 静图 ≤ 5 MB，动图 ≤ 10 MB</small>
-            <small className="sp-progress">已上传 {uploaded} 张</small>
-          </h3>
-          <p className="sp-fallback">
-            所选国区共用以下素材，按 APP 当前语言展示，缺图时使用英文通用图。
-          </p>
+          <div className="sp-assets">
+            <h3>语言素材</h3>
+            <small>已上传 {uploaded} 张</small>
+          </div>
+          <div className="sp-upload-spec">
+            <span>竖图，建议比例 9:16</span>
+            <span>静图 · JPG、PNG、WebP ≤ 5 MB</span>
+            <span>动图 · GIF、WebP ≤ 10 MB</span>
+          </div>
+          <p className="sp-fallback">按 APP 语言展示，缺图时使用英文通用图。</p>
           <div className="sp-line sp-head">
-            <span>素材语言</span>
+            <span>语言</span>
             <span>开屏图片</span>
           </div>
           {languages.map(({ label, code }) => {
@@ -489,48 +500,6 @@ function Form({
         <button className="sp-main" disabled={busy} onClick={readOnly ? edit : () => save(false)}>
           {readOnly ? "编辑" : validateOnOpen ? "确认发布" : "发布"}
         </button>
-      </footer>
-    </dialog>
-  );
-}
-
-const countryCodes = markets.map(m => m.code);
-const timeText = ms => new Date(ms).toLocaleString("sv-SE", {dateStyle:"short", timeStyle:"short"});
-
-function PriorityDialog({ ad, rows, cancel, publish }) {
-  const ref = useRef(null);
-  useEffect(() => { ref.current.showModal(); }, []);
-  const first = rows.filter(r => r.order[0] === ad).length;
-  const result = first === rows.length ? "重叠范围内优先展示本条广告" : first ? "仅部分重叠范围优先展示本条广告" : "重叠范围内优先展示其他广告";
-  return (
-    <dialog ref={ref} className="sp-modal sp-impact" aria-label="确认重叠排期" onCancel={cancel}>
-      <header><strong>确认重叠排期</strong>
-        <button aria-label="关闭" onClick={cancel}>×</button>
-      </header>
-      <div className="sp-scroll p-5">
-        <h3>《{ad.title}》发布后，{result}</h3>
-        {rows.map(({from,to,countries,order}, index) => (
-          <section key={index}>
-            <div className="sp-impact-range">
-              {countries.length === countryCodes.length ? "全球" : countries.length > 4 ?
-                <details><summary>涉及 {countries.length} 个国区</summary>{countries.map(marketName).join("、")}</details> :
-                countries.map(marketName).join("、")}
-              <span>{from === -Infinity ? "长期重叠" : timeText(from) + " 至 " + timeText(to)}</span>
-            </div>
-            {order.map((it,i) => (
-              <div className="sp-impact-row" key={it.id || "current"}>
-                <span>{i+1}</span><strong>{it.title}{it === ad && "（本条）"}</strong>
-                <span>{modes[it.schedule || "range"]} · {it.targetRegions?.includes("ALL") || it.targetRegion === "ALL" && !it.targetRegions ? "全球" : "定向"}</span>
-                <span>{i === 0 && priorityReason(it,order[1])}</span>
-              </div>
-            ))}
-          </section>
-        ))}
-        <p>原广告不会自动下线。每次启动只展示一条，达到频次上限或到期后按顺序匹配下一条。</p>
-      </div>
-      <footer>
-        <button onClick={cancel}>返回修改</button>
-        <button className="sp-main" onClick={publish}>确认发布</button>
       </footer>
     </dialog>
   );

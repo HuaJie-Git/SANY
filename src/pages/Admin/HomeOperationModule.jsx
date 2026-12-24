@@ -505,9 +505,9 @@ const HomeOperationModule = ({
                   {isBannerModule && (
                     <>
                       <th className="px-3 py-3 text-start">素材与名称</th>
-                      <th className="px-3 py-3 text-start w-[116px] whitespace-nowrap">投放国区</th>
-                      <th className="px-3 py-3 text-start w-[152px] whitespace-nowrap">投放时段</th>
-                      <th className="px-3 py-3 text-start w-[88px] whitespace-nowrap">状态</th>
+                      <th className={`px-3 py-3 text-start whitespace-nowrap ${splash ? "w-[18%]" : "w-[116px]"}`}>投放国区</th>
+                      <th className={`px-3 py-3 text-start whitespace-nowrap ${splash ? "w-[19.5%]" : "w-[152px]"}`}>投放时段</th>
+                      <th className={`px-3 py-3 text-start whitespace-nowrap ${splash ? "w-[12%]" : "w-[88px]"}`}>状态</th>
                       {!splash && <th className="px-3 py-3 text-start w-[60px] whitespace-nowrap">顺序</th>}
                     </>
                   )}
@@ -534,7 +534,7 @@ const HomeOperationModule = ({
                     </>
                   )}
 
-                  <th className={`ops-sticky-col ops-sticky-header px-3 py-3 text-start whitespace-nowrap ${splash ? "w-[92px]" : "w-[140px]"}`}>
+                  <th className={`ops-sticky-col ops-sticky-header px-3 py-3 text-start whitespace-nowrap ${splash ? "w-[128px]" : "w-[140px]"}`}>
                     操作
                   </th>
                 </tr>
@@ -542,41 +542,27 @@ const HomeOperationModule = ({
               <tbody>
                 {paginatedItems.map((item) => {
                   const canOffline = item.status === '展示中' || item.status === '待开始';
-                  const primaryActions = [
-                    {
-                      key: 'edit',
-                      label: '编辑',
-                      tone: 'primary',
-                      onClick: () => handleOpenEdit(item, false),
-                    },
-                    canOffline
-                      ? {
-                          key: 'offline',
-                          label: '下线',
-                          tone: 'warning',
-                          onClick: () => requestTakeOffline(item),
-                        }
-                      : {
-                          key: 'publish',
-                          label: '发布',
-                          tone: 'success',
-                          onClick: () => splash ? handleOpenEdit(item, true) : handlePublish(item),
-                        },
-                  ];
-
-                  const moreActions = [
-                    {
-                      key: 'preview',
-                      label: splash ? '查看详情' : '详情与预览',
-                      onClick: () => setPreviewItem(item),
-                    },
-                    {
-                      key: 'delete',
-                      label: '删除',
-                      tone: 'danger',
-                      onClick: () => requestDelete(item),
-                    },
-                  ];
+                  const editAction = {
+                    key: 'edit', label: '编辑', tone: 'primary',
+                    onClick: () => handleOpenEdit(item, false),
+                  };
+                  const detailAction = {
+                    key: 'preview', label: splash ? '详情' : '详情与预览',
+                    onClick: () => setPreviewItem(item),
+                  };
+                  const statusAction = canOffline
+                    ? {
+                        key: 'offline', label: '下线', tone: 'warning',
+                        onClick: () => requestTakeOffline(item),
+                      }
+                    : {
+                        key: 'publish', label: splash ? '上线' : '发布', tone: 'success',
+                        onClick: () => splash ? handleOpenEdit(item, true) : handlePublish(item),
+                      };
+                  const deleteAction = {
+                    key: 'delete', label: '删除', tone: 'danger',
+                    onClick: () => requestDelete(item),
+                  };
 
                   return (
                     <tr key={item.id} className="border-b border-gray-100 last:border-b-0">
@@ -699,9 +685,9 @@ const HomeOperationModule = ({
 
                       <td className="ops-sticky-col px-3 py-3 whitespace-nowrap">
                         <HomeOperationRowActions
-                          stacked={splash}
-                          primaryActions={splash ? [...primaryActions, ...moreActions] : primaryActions}
-                          moreActions={splash ? [] : moreActions}
+                          twoColumns={splash}
+                          primaryActions={splash ? [editAction, detailAction, statusAction, deleteAction] : [editAction, statusAction]}
+                          moreActions={splash ? [] : [detailAction, deleteAction]}
                         />
                       </td>
                     </tr>

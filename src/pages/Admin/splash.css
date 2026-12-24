@@ -25,7 +25,14 @@
 .sp-modal h3.sp-lang-title {
   @apply mt-5 mb-1.5 flex flex-wrap items-center gap-2 border-t border-[#e3e8ef] pt-[18px];
 }
-.sp-modal h3.sp-assets { @apply pt-4; }
+.sp-modal.sp-conflict { width: min(432px, 92vw); }
+.sp-conflict > strong { @apply px-6 pt-5 pb-3 text-base font-semibold; }
+.sp-conflict p { @apply px-6 text-sm leading-6; }
+.sp-conflict p + p { @apply mt-2 mb-4 text-[13px] leading-5 text-slate-500; }
+.sp-modal.sp-conflict footer { @apply border-0 pt-1 pb-5; }
+.sp-assets { @apply mt-5 flex flex-wrap items-center gap-2 border-t border-[#e3e8ef] pt-4 mb-1; }
+.sp-modal .sp-assets h3 { @apply mb-0; }
+.sp-upload-spec { @apply my-2 flex flex-wrap gap-x-5 gap-y-1 rounded bg-slate-50 px-3 py-2 text-xs text-slate-600; }
 .sp-modal small, .sp-fallback { @apply text-[12px] font-normal text-[#697589]; }
 .sp-progress { @apply ms-auto; }
 .sp-fallback { @apply mb-3; }
@@ -90,17 +97,6 @@
 .sp-zoom::backdrop { background: #06111e99; }
 .sp-rule { @apply mt-2 flex items-center gap-2 text-xs leading-5 text-slate-500; }
 .sp-time-help { @apply relative shrink-0; }
-.sp-modal.sp-impact { width: min(700px, 95vw); white-space: normal; overflow-wrap: anywhere; }
-.sp-impact section { @apply mb-4 border rounded border-slate-200; }
-.sp-impact-range { @apply flex flex-wrap justify-between gap-2 bg-slate-50 px-3 py-2 text-xs text-slate-600; }
-.sp-impact summary { @apply cursor-pointer text-[#1668c7]; }
-.sp-impact-row { @apply grid items-center gap-2 border-t border-slate-100 px-3 py-3; grid-template-columns: 20px 1fr 110px 102px; }
-.sp-impact-row:first-of-type, .sp-impact-row:nth-child(2) { @apply text-[#1668c7]; }
-.sp-impact p { @apply text-xs text-slate-600; }
-@media (max-width: 600px) {
-  .sp-impact-row { grid-template-columns: 20px 1fr; }
-  .sp-impact-row span:nth-child(n+3) { grid-column: 2; }
-}
 .sp-time-help summary {
   @apply grid size-4 cursor-pointer place-items-center rounded-full border border-slate-400 text-[11px] font-semibold leading-none text-slate-500;
 }
