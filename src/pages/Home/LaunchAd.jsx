@@ -1,49 +1,24 @@
+import { COUNTRY_OPTIONS } from '../Register/countries';
 import { useEffect, useState } from "react";
 
-const admin = "http://127.0.0.1:5176";
+const feed = new URL(import.meta.env.DEV
+  ? (import.meta.env.VITE_SPLASH_FEED || "http://127.0.0.1:5175/splash-feed.html")
+  : import.meta.env.BASE_URL + "admin/splash-feed.html", location.origin);
 const targets = ["/asset", "/profile", "/ai"];
+const countryMap = new Map([["中国大陆", "CN"], ["美国", "US"], ["俄罗斯", "RU"], ["巴西", "BR"]]);
+for (const { code, name, region } of COUNTRY_OPTIONS) {
+  countryMap.set(code, region);
+  countryMap.set(name, region);
+}
+const read = key => JSON.parse(localStorage.getItem(key) || "{}");
 function context() {
   const query = new URLSearchParams(location.search);
   const guest = localStorage.getItem("sanvist_experience_mode") === "1";
-  const user = guest
-    ? {}
-    : JSON.parse(localStorage.getItem("sanvist_user_profile") || "{}");
-  const tenant = guest
-    ? {}
-    : JSON.parse(localStorage.getItem("sanvist_current_tenant") || "{}");
-  // 兼容注册原型已保存的区号。先按注册国区选广告，再按 APP 界面语言选图。
-  const raw = guest
-    ? ""
-    : String(
-        user.countryCode ||
-          user.country ||
-          user.phoneCode ||
-          query.get("userRegion") ||
-          "",
-      ).trim();
-  const region =
-    new Map([
-      ["中国", "CN"],
-      ["中国大陆", "CN"],
-      ["美国", "US"],
-      ["德国", "DE"],
-      ["沙特阿拉伯", "SA"],
-      ["泰国", "TH"],
-      ["越南", "VN"],
-      ["俄罗斯", "RU"],
-      ["巴西", "BR"],
-      ["马来西亚", "MY"],
-      ["印度尼西亚", "ID"],
-      ["西班牙", "ES"],
-      ["+86", "CN"],
-      ["+66", "TH"],
-      ["+84", "VN"],
-      ["+60", "MY"],
-      ["+62", "ID"],
-      ["+966", "SA"],
-      ["+49", "DE"],
-      ["+34", "ES"],
-    ]).get(raw) || (/^[a-z]{2}$/i.test(raw) ? raw.toUpperCase() : "");
+  const user = guest ? {} : read("sanvist_user_profile");
+  const tenant = guest ? {} : read("sanvist_current_tenant");
+  const country = user.countryCode || user.country || user.phoneCode || query.get("userRegion");
+  const raw = guest ? "" : String(country || "").trim();
+  const region = countryMap.get(raw) || (/^[a-z]{2}$/i.test(raw) ? raw.toUpperCase() : "");
   const language =
     query.get("adLanguage") ||
     localStorage.getItem("sanvist_app_language") ||
@@ -55,7 +30,7 @@ function context() {
     tenant.id,
     region,
   ]);
-  const log = JSON.parse(localStorage.getItem(key) || "{}");
+  const log = read(key);
   const today = new Date().toDateString();
   const seen = Object.fromEntries(
     Object.entries(log)
@@ -73,7 +48,7 @@ export default function LaunchAd({ onExit }) {
       timer;
     const frame = document.createElement("iframe");
     frame.hidden = true;
-    frame.src = admin + "/splash-feed.html";
+    frame.src = feed.href;
     const done = () => {
       if (!disposed) onExit();
     };
@@ -81,7 +56,7 @@ export default function LaunchAd({ onExit }) {
     async function receive(event) {
       if (
         disposed ||
-        event.origin !== admin ||
+        event.origin !== feed.origin ||
         event.source !== frame.contentWindow ||
         event.data?.type !== "splash-result"
       )
@@ -92,12 +67,10 @@ export default function LaunchAd({ onExit }) {
         const { id, extra } = data;
         const img = new Image();
         url = URL.createObjectURL(data.blob);
-        await new Promise((resolve, reject) => {
-          img.onload = resolve;
-          img.onerror = reject;
-          img.src = url;
-        });
-        if (disposed || Date.now() >= Date.parse(data.end)) return done();
+        img.src = url;
+        await img.decode();
+        const expires = data.end ? Date.parse(data.end) : Infinity;
+        if (disposed || Date.now() >= expires) return done();
         const ctx = context();
         if (ctx.seen[id] && ctx.seen[id] === extra.frequency) return done();
         clearTimeout(timeout);
@@ -107,7 +80,7 @@ export default function LaunchAd({ onExit }) {
         );
         tick(length);
         setAd({ ...data, url });
-        const end = Math.min(Date.parse(data.end), Date.now() + 1000 * length);
+        const end = Math.min(expires, Date.now() + 1000 * length);
         timer = setInterval(() => {
           const left = Math.ceil((end - Date.now()) / 1000);
           if (left <= 0) done();
@@ -126,7 +99,7 @@ export default function LaunchAd({ onExit }) {
         const { language, region, seen } = context();
         frame.contentWindow.postMessage(
           { type: "splash-request", language, region, seen },
-          admin,
+          feed.origin,
         );
       } catch {
         done();
@@ -158,12 +131,7 @@ export default function LaunchAd({ onExit }) {
           <img
             src={ad.url}
             alt={ad.title || "开屏广告"}
-            style={{
-              objectFit: ad.fill ? "cover" : "contain",
-              objectPosition:
-                (ad.position ?? 50) + "% " + (ad.position ?? 50) + "%",
-            }}
-            className="absolute inset-0 w-full h-full bg-[#101722] object-contain"
+            className="absolute inset-0 w-full h-full bg-[#101722] object-contain object-center"
           />
           <button
             disabled={!ad.extra.allowSkip}

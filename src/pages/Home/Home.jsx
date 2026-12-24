@@ -200,7 +200,7 @@ const Home = () => {
   // 每次进入首页先回到 SanVIST 总览；事业部切换仅在当前使用会话内生效。
   const [currentDivisionId, setCurrentDivisionId] = useState('sanvist');
   const [showDivisionSwitcher, setShowDivisionSwitcher] = useState(false);
-  const [launching, setLaunching] = useState(import.meta.env.DEV && location.hostname === '127.0.0.1')
+  const [launching, setLaunching] = useState(true)
   const finishLaunch = useCallback((tab) => {
     setLaunching(false)
     if (tab) setActiveTab(tab)

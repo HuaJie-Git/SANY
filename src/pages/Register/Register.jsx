@@ -1,15 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 
-const COUNTRY_OPTIONS = [
-  { code: '+86', name: '中国', flag: '🇨🇳' },
-  { code: '+66', name: '泰国', flag: '🇹🇭' },
-  { code: '+84', name: '越南', flag: '🇻🇳' },
-  { code: '+60', name: '马来西亚', flag: '🇲🇾' },
-  { code: '+62', name: '印度尼西亚', flag: '🇮🇩' },
-  { code: '+966', name: '沙特阿拉伯', flag: '🇸🇦' },
-  { code: '+49', name: '德国', flag: '🇩🇪' },
-  { code: '+34', name: '西班牙', flag: '🇪🇸' },
-];
+import { COUNTRY_OPTIONS } from './countries';
 
 const ROLE_OPTIONS = [
   { id: 'operator', name: '机手', desc: '工程机械操作手，专注施工与作业工况' },
