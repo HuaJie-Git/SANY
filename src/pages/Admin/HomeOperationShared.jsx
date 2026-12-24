@@ -170,7 +170,7 @@ export function HomeConfirmDialog({
 /**
  * 固定右侧行操作列中的按钮组 + Portal "更多" 菜单
  */
-export function HomeOperationRowActions({ primaryActions = [], moreActions = [] }) {
+export function HomeOperationRowActions({ primaryActions = [], moreActions = [], stacked = false }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuPos, setMenuPos] = useState({ top: 0, left: 0, placeTop: false });
   const triggerRef = useRef(null);
@@ -283,7 +283,7 @@ export function HomeOperationRowActions({ primaryActions = [], moreActions = [] 
   };
 
   return (
-    <div className="inline-flex items-center gap-2 whitespace-nowrap">
+    <div className={stacked ? "inline-flex flex-col items-start gap-1 leading-5" : "inline-flex items-center gap-2 whitespace-nowrap"}>
       {primaryActions.map((act) => (
         <button
           key={act.key}

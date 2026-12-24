@@ -1,3 +1,4 @@
+import { cacheName } from "../../admin/splashAssets";
 import { getHomeModuleItems } from "../../admin/homeOperationStorage";
 
 function images(item) {
@@ -10,7 +11,7 @@ function images(item) {
 export async function releaseOldImages(previous) {
   if (!previous) return;
   try {
-    const cache = await caches.open("sanvist-splash-v1");
+    const cache = await caches.open(cacheName);
     const keep = new Set(getHomeModuleItems("splash").flatMap(images));
     await Promise.all(
       images(previous)

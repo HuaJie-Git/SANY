@@ -1,3 +1,5 @@
+import { effectiveTime as splashEffectiveTime } from './splashSchedule.js';
+import { upgradeSample } from './splashAssets.js';
 /**
  * 首页独立运营配置模块数据与状态管理层（R-004 国内平台参考、国区投放与多语言）
  * 模块：广告管理（开屏广告、首页轮播）、活动管理、优惠券管理（模板/发放/记录）、行业动态
@@ -508,7 +510,7 @@ export const INITIAL_SPLASH_ITEMS = [
     createdAt: '2026-11-02T10:00:00.000Z',
     updatedAt: '2026-11-02T10:00:00.000Z',
   },
-];
+].map(upgradeSample);
 
 // 优惠券模板种子数据（R-004 国内平台参考：券种、面额、门槛、适用范围、库存、有效期、国家与币种）
 export const INITIAL_COUPON_TEMPLATES = [
@@ -914,22 +916,24 @@ export function validatePublishItem(item, moduleKey) {
   if (!item.title || !item.title.trim()) {
     return { valid: false, error: '发布失败：请先填写内容标题' };
   }
-  if (!item.start || !item.end) {
-    return { valid: false, error: '发布失败：发布内容必须指定有效的展示开始和结束时间' };
-  }
+  if (moduleKey !== 'splash' || item.schedule !== 'permanent') {
+    if (!item.start || !item.end) {
+      return { valid: false, error: '发布失败：发布内容必须指定有效的展示开始和结束时间' };
+    }
 
-  const startDate = new Date(item.start);
-  const endDate = new Date(item.end);
-  const now = new Date();
+    const startDate = new Date(item.start);
+    const endDate = new Date(item.end);
+    const now = new Date();
 
-  if (isNaN(startDate.getTime()) || isNaN(endDate.getTime())) {
-    return { valid: false, error: '发布失败：展示时间格式无效，请重新选择' };
-  }
-  if (endDate <= startDate) {
-    return { valid: false, error: '发布失败：展示结束时间须晚于开始时间' };
-  }
-  if (endDate <= now) {
-    return { valid: false, error: '发布失败：展示结束时间已过期（早于当前时间），不可发布，请调整时间' };
+    if (isNaN(startDate.getTime()) || isNaN(endDate.getTime())) {
+      return { valid: false, error: '发布失败：展示时间格式无效，请重新选择' };
+    }
+    if (endDate <= startDate) {
+      return { valid: false, error: '发布失败：展示结束时间须晚于开始时间' };
+    }
+    if (endDate <= now) {
+      return { valid: false, error: '发布失败：展示结束时间已过期（早于当前时间），不可发布，请调整时间' };
+    }
   }
 
   // 目标类型与链接联动分别校验（R-002）
@@ -1043,7 +1047,7 @@ export function getHomeModuleItems(moduleKey) {
   }));
 
   if (moduleKey === 'splash') {
-    return updatedItems.sort((a, b) => splashEffectiveTime(b) - splashEffectiveTime(a));
+    return updatedItems.map(upgradeSample).sort((a, b) => splashEffectiveTime(b) - splashEffectiveTime(a));
   }
   return sortItems(updatedItems);
 }
@@ -2090,7 +2094,4 @@ export const useCouponDemo = redeemCouponDemo;
 
 
 // 开屏广告取发布和排期开始两者中较晚的时间，编辑素材不重置发布时间。
-export function splashEffectiveTime(item) {
-  if (item.status === '草稿' || !item.start) return 0;
-  return Math.max(Date.parse(item.start) || 0, Date.parse(item.publishedAt || item.createdAt) || 0);
-}
+export { splashEffectiveTime };

@@ -1,11 +1,11 @@
-import { markets, marketSummary } from './splashMarkets';
+import { imageUrl } from '../../admin/splashAssets';
+import { markets, marketSummary, marketName } from './splashMarkets';
 import { releaseOldImages } from './splashMedia';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useBlocker } from 'react-router-dom';
 import {
   TARGET_REGIONS,
   getHomeModuleItems,
-  splashEffectiveTime,
   saveHomeModuleItem,
   takeOfflineHomeModuleItem,
   publishHomeModuleItem,
@@ -343,7 +343,7 @@ const HomeOperationModule = ({
   const searchLabel = isActivityModule ? '活动名称' : isNewsModule ? '资讯标题' : '广告名称';
   const searchPlaceholder = isActivityModule ? '搜索活动名称' : isNewsModule ? '搜索资讯标题' : '搜索广告名称';
   const toolbarNote = isBannerModule
-    ? `当前广告位：${moduleConfig.label}`
+    ? ''
     : isActivityModule
     ? '按排序权重升序展示'
     : '按排序权重升序展示 · 浏览量为只读指标';
@@ -351,7 +351,7 @@ const HomeOperationModule = ({
   const splash = moduleConfig.key === 'splash';
   const Editor = splash ? SplashDialog : HomeOperationDialog;
   const Preview = splash ? SplashDialog : HomeOperationPreviewModal;
-  const colSpanCount = isBannerModule ? 6 : 7;
+  const colSpanCount = splash ? 5 : isBannerModule ? 6 : 7;
 
   return (
     <div className={`${isNested ? '' : 'p-6'} unslop-operations`}>
@@ -417,7 +417,7 @@ const HomeOperationModule = ({
               <option value="">全部国区</option>
               {(splash ? [TARGET_REGIONS[0], ...markets] : TARGET_REGIONS).map((r) => (
                 <option key={r.code} value={r.code}>
-                  {REGION_NAME_MAP[r.code]?.name || r.label}
+                  {splash && r.code !== 'ALL' ? marketName(r.code) : REGION_NAME_MAP[r.code]?.name || r.label}
                 </option>
               ))}
             </select>
@@ -508,7 +508,7 @@ const HomeOperationModule = ({
                       <th className="px-3 py-3 text-start w-[116px] whitespace-nowrap">投放国区</th>
                       <th className="px-3 py-3 text-start w-[152px] whitespace-nowrap">投放时段</th>
                       <th className="px-3 py-3 text-start w-[88px] whitespace-nowrap">状态</th>
-                      {splash ? <th className="px-3 py-3 text-start w-[108px]">实际生效时间</th> : <th className="px-3 py-3 text-start w-[60px] whitespace-nowrap">顺序</th>}
+                      {!splash && <th className="px-3 py-3 text-start w-[60px] whitespace-nowrap">顺序</th>}
                     </>
                   )}
 
@@ -534,7 +534,7 @@ const HomeOperationModule = ({
                     </>
                   )}
 
-                  <th className="ops-sticky-col ops-sticky-header px-3 py-3 text-start w-[140px] whitespace-nowrap">
+                  <th className={`ops-sticky-col ops-sticky-header px-3 py-3 text-start whitespace-nowrap ${splash ? "w-[92px]" : "w-[140px]"}`}>
                     操作
                   </th>
                 </tr>
@@ -586,14 +586,12 @@ const HomeOperationModule = ({
                             <div className="flex items-center gap-3 min-w-0">
                               {splash ? <SplashThumb item={item} /> : item.cover ? (
                                 <img
-                                  src={item.cover}
+                                  src={imageUrl(item.cover)}
                                   alt={item.title}
-                                  className={`${
-                                    moduleConfig.key === 'splash' ? 'w-8 h-12' : 'w-12 h-8'
-                                  } object-cover rounded border border-black/10 shrink-0`}
+                                  className={`w-12 h-8 object-cover rounded border border-black/10 shrink-0`}
                                 />
                               ) : (
-                                <EmptyCoverThumb vertical={moduleConfig.key === 'splash'} />
+                                <EmptyCoverThumb />
                               )}
                               <button
                                 type="button"
@@ -610,16 +608,14 @@ const HomeOperationModule = ({
                             {splash ? <button className="block w-full text-start truncate hover:text-[#1668c7]" title={marketSummary(item)} onClick={() => setPreviewItem(item)}>{marketSummary(item)}</button> : <div className="truncate"><HomeRegionCell value={item} /></div>}
                           </td>
                           <td className="px-3 py-3 whitespace-nowrap">
-                            <HomeTimeRangeCell start={item.start} end={item.end} />
+                            {splash && item.schedule === 'permanent' ? '永久有效' :
+                              splash && item.schedule === 'day' ? item.start?.slice(0,10) || '未设置' :
+                              <HomeTimeRangeCell start={item.start} end={item.end} />}
                           </td>
                           <td className="px-3 py-3 whitespace-nowrap">
                             <HomeStatusBadge item={item} />
                           </td>
-                          <td className="px-3 py-3 ops-tabular text-[#4b5565] whitespace-nowrap">
-                            {splash ? (splashEffectiveTime(item) && splashEffectiveTime(item) <= Date.now()
-                              ? new Date(splashEffectiveTime(item)).toLocaleString('sv-SE', { dateStyle: 'short', timeStyle: 'short' }).split(' ').map(part => <div key={part}>{part}</div>)
-                              : '—') : item.sort}
-                          </td>
+                          {!splash && <td className="px-3 py-3 ops-tabular text-[#4b5565] whitespace-nowrap">{item.sort}</td>}
                         </>
                       )}
 
@@ -629,7 +625,7 @@ const HomeOperationModule = ({
                             <div className="flex items-center gap-3 min-w-0">
                               {item.cover ? (
                                 <img
-                                  src={item.cover}
+                                  src={imageUrl(item.cover)}
                                   alt={item.title}
                                   className="w-12 h-8 object-cover rounded border border-black/10 shrink-0"
                                 />
@@ -668,7 +664,7 @@ const HomeOperationModule = ({
                             <div className="flex items-center gap-3 min-w-0">
                               {item.cover ? (
                                 <img
-                                  src={item.cover}
+                                  src={imageUrl(item.cover)}
                                   alt={item.title}
                                   className="w-12 h-8 object-cover rounded border border-black/10 shrink-0"
                                 />
@@ -702,7 +698,11 @@ const HomeOperationModule = ({
                       )}
 
                       <td className="ops-sticky-col px-3 py-3 whitespace-nowrap">
-                        <HomeOperationRowActions primaryActions={primaryActions} moreActions={moreActions} />
+                        <HomeOperationRowActions
+                          stacked={splash}
+                          primaryActions={splash ? [...primaryActions, ...moreActions] : primaryActions}
+                          moreActions={splash ? [] : moreActions}
+                        />
                       </td>
                     </tr>
                   );

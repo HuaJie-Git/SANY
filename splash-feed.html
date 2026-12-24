@@ -1,0 +1,38 @@
+<!doctype html><meta charset="utf-8" />
+<script type="module">
+  import { englishCode, readPortrait, upgradeSample } from './src/admin/splashAssets.js'
+
+  const origin = import.meta.env.DEV ? 'http://127.0.0.1:5173' : location.origin
+  const records = () => JSON.parse(localStorage.getItem('sanvist_home_splash_items') || '[]')
+  import { selectAd } from './src/admin/splashSchedule.js'
+  const select = request => selectAd(records(), request)
+
+  // 仅在选中的广告内回退英文，繁体中文不套用简体图。
+  async function pick(request) {
+    const ad = upgradeSample(select(request))
+    if (!ad) return null
+    const { languages = {}, id, end, extra, link } = ad
+    const locale = (request.language || englishCode).replaceAll('_', '-').toLowerCase()
+    const base = locale.split('-')[0]
+    const traditional = /^zh-(hant|tw|hk|mo)(-|$)/.test(locale)
+    const codes = Object.keys(languages).filter(key => languages[key]?.cover)
+    const key = codes.find(k => k.toLowerCase() === locale) ||
+      (!traditional && codes.find(k => k.toLowerCase().split('-')[0] === base))
+    const local = languages[key] || (base === 'zh' && !traditional && { cover: ad.cover })
+    const english = languages[englishCode]
+    for (const material of new Set([local, english])) {
+      const blob = await readPortrait(material?.cover)
+      if (!blob) continue
+      const latest = select(request)
+      if (latest?.id !== id || latest.updatedAt !== ad.updatedAt) return null
+      const { title = english?.title } = material
+      return { blob, id, end, extra, link, title, rtl: material === local && base === 'ar' }
+    }
+    return null
+  }
+
+  addEventListener('message', async ({ origin: sender, source, data }) => {
+    if (sender !== origin || source !== parent || data?.type !== 'splash-request') return
+    parent.postMessage({ type: 'splash-result', ad: await pick(data).catch(() => null) }, origin)
+  })
+</script>

@@ -1,3 +1,4 @@
+import { imageUrl } from '../../admin/splashAssets';
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import {
   SUPPORTED_LANGUAGES,
@@ -32,7 +33,6 @@ const HomeOperationDialog = ({
   const fileInputRef = useRef(null);
   const titleInputRef = useRef(null);
   const linkInputRef = useRef(null);
-  const durationInputRef = useRef(null);
   const eventStartRef = useRef(null);
   const regionSectionRef = useRef(null);
   const startInputRef = useRef(null);
@@ -83,9 +83,6 @@ const HomeOperationDialog = ({
     offerSummary: '',
     source: '',
     linkedCouponTemplateId: '',
-    displayDuration: 5,
-    allowSkip: true,
-    frequency: '每日首次',
     languages: {},
   });
 
@@ -107,14 +104,7 @@ const HomeOperationDialog = ({
         newErrors.title = '请输入中文主标题（默认主文案必填）';
       }
 
-      if (moduleConfig.key === 'splash') {
-        const duration = Number(data.displayDuration);
-        if (Number.isNaN(duration) || duration < 1 || duration > 10) {
-          newErrors.displayDuration = '开屏展示时长须在 1 到 10 秒之间';
-        }
-      }
-
-      if (!isDraft && (moduleConfig.key === 'banner' || moduleConfig.key === 'splash')) {
+      if (!isDraft && moduleConfig.key === 'banner') {
         const linkErr = validateDestinationLink(data.destinationType, data.link);
         if (linkErr) {
           newErrors.link = linkErr;
@@ -164,7 +154,7 @@ const HomeOperationDialog = ({
   );
 
   const focusFirstError = useCallback((newErrors) => {
-    const order = ['title', 'displayDuration', 'link', 'eventTime', 'targetRegions', 'time'];
+    const order = ['title', 'link', 'eventTime', 'targetRegions', 'time'];
     const firstKey = order.find((k) => newErrors[k]);
     if (!firstKey) return;
 
@@ -177,7 +167,6 @@ const HomeOperationDialog = ({
     }
 
     const refMap = {
-      displayDuration: durationInputRef,
       link: linkInputRef,
       eventTime: eventStartRef,
       targetRegions: regionSectionRef,
@@ -223,9 +212,6 @@ const HomeOperationDialog = ({
           offerSummary: item?.extra?.offerSummary || '',
           source: item?.extra?.source || '',
           linkedCouponTemplateId: item?.extra?.linkedCouponTemplateId || '',
-          displayDuration: item?.extra?.displayDuration || 5,
-          allowSkip: item?.extra?.allowSkip !== undefined ? item.extra.allowSkip : true,
-          frequency: item?.extra?.frequency || '每日首次',
           languages: item?.languages ? JSON.parse(JSON.stringify(item.languages)) : {},
         };
 
@@ -440,11 +426,6 @@ const HomeOperationDialog = ({
       const extra = {};
       if (moduleConfig.key === 'banner') {
         extra.destinationType = formData.destinationType === '纯展示' ? '不跳转' : formData.destinationType;
-      } else if (moduleConfig.key === 'splash') {
-        extra.destinationType = formData.destinationType === '纯展示' ? '不跳转' : formData.destinationType;
-        extra.displayDuration = Number(formData.displayDuration) || 5;
-        extra.allowSkip = Boolean(formData.allowSkip);
-        extra.frequency = formData.frequency || '每日首次';
       } else if (moduleConfig.key === 'activity') {
         extra.eventStart = formData.eventStart;
         extra.eventEnd = formData.eventEnd;
@@ -499,7 +480,7 @@ const HomeOperationDialog = ({
     }
   };
 
-  const isBannerOrSplash = moduleConfig.key === 'banner' || moduleConfig.key === 'splash';
+  const isBanner = moduleConfig.key === 'banner';
   const isActivity = moduleConfig.key === 'activity';
   const isNews = moduleConfig.key === 'news';
 
@@ -685,11 +666,9 @@ const HomeOperationDialog = ({
                       <div className="flex items-center gap-3 flex-wrap">
                         {formData.cover && (
                           <img
-                            src={formData.cover}
+                            src={imageUrl(formData.cover)}
                             alt="封面缩略图"
-                            className={`${
-                              moduleConfig.key === 'splash' ? 'w-10 h-16' : 'w-20 h-12'
-                            } object-cover rounded border border-black/10 shrink-0`}
+                            className="w-20 h-12 object-cover rounded border border-black/10 shrink-0"
                           />
                         )}
                         <button
@@ -713,64 +692,11 @@ const HomeOperationDialog = ({
                         <p role="alert" className="text-[#b91c1c] text-[12px] mt-1">{errors.cover}</p>
                       )}
                       <p className="text-[#6b7487] text-[12px] mt-1">
-                        {moduleConfig.key === 'splash'
-                          ? '9:16 竖屏，PNG/JPG/WEBP ≤ 5MB'
-                          : '16:9 横图，PNG/JPG/WEBP ≤ 5MB'}
+                        16:9 横图，PNG/JPG/WEBP ≤ 5MB
                       </p>
                     </div>
 
-                    {moduleConfig.key === 'splash' && (
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3 bg-[#f3f6fa] rounded-md border border-gray-200">
-                        <div>
-                          <label htmlFor="home-form-duration" className="block text-[#111827] font-medium mb-1">
-                            展示时长（秒）
-                          </label>
-                          <input
-                            id="home-form-duration"
-                            ref={durationInputRef}
-                            type="number"
-                            min={1}
-                            max={10}
-                            value={formData.displayDuration}
-                            onChange={(e) => updateField('displayDuration', e.target.value)}
-                            className="w-full h-8 px-3 border border-gray-300 rounded-md text-[13px] bg-white ops-tabular focus:outline-none focus:border-[#1668c7]"
-                          />
-                          {errors.displayDuration && (
-                            <p role="alert" className="text-[#b91c1c] text-[12px] mt-1">{errors.displayDuration}</p>
-                          )}
-                        </div>
-
-                        <div>
-                          <label htmlFor="home-form-frequency" className="block text-[#111827] font-medium mb-1">
-                            展示频次
-                          </label>
-                          <select
-                            id="home-form-frequency"
-                            value={formData.frequency}
-                            onChange={(e) => updateField('frequency', e.target.value)}
-                            className="w-full h-8 px-3 border border-gray-300 rounded-md text-[13px] bg-white focus:outline-none focus:border-[#1668c7]"
-                          >
-                            <option value="每日首次">每日首次</option>
-                            <option value="每次启动">每次启动</option>
-                            <option value="仅展示一次">仅展示一次</option>
-                          </select>
-                        </div>
-
-                        <div className="flex items-end pb-1">
-                          <label className="flex items-center gap-2 cursor-pointer text-[13px] text-[#111827]">
-                            <input
-                              type="checkbox"
-                              checked={formData.allowSkip}
-                              onChange={(e) => updateField('allowSkip', e.target.checked)}
-                              className="rounded border-gray-300 text-[#1668c7]"
-                            />
-                            <span>允许跳过</span>
-                          </label>
-                        </div>
-                      </div>
-                    )}
-
-                    {isBannerOrSplash && (
+                    {isBanner && (
                       <div
                         className={`grid grid-cols-1 ${
                           formData.destinationType !== '纯展示' || formData.link || errors.link
@@ -1076,8 +1002,7 @@ const HomeOperationDialog = ({
                 titleLabel={isNews ? '资讯标题' : isActivity ? '活动名称' : '广告名称'}
                 titleMaxLength={120}
                 showCover
-                inlineCover={isBannerOrSplash}
-                coverAspect={moduleConfig.key === 'splash' ? 'vertical' : 'landscape'}
+                inlineCover={isBanner}
                 coverLabel={isNews ? '文章封面' : isActivity ? '活动封面' : '素材图片'}
                 showBody={isActivity || isNews}
                 bodyField="bodyText"

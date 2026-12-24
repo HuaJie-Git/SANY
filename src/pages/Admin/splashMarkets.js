@@ -80,7 +80,12 @@ export function marketSummary(item) {
   return (
     (item.excludedRegions?.length ? "排除 " : "") +
     codes
-      .map((code) => markets.find((m) => m.code === code)?.label || code)
+      .map((code) => marketName(code))
       .join("、")
   );
+}
+
+export function marketName(code) {
+  const market = markets.find(m => m.code === code)
+  return market ? market.label + ' ' + code : code
 }

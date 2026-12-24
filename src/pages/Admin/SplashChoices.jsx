@@ -23,57 +23,37 @@ export function SplashChoices({ areas, onChange }) {
       next.size === markets.length ? ["ALL"] : next.size ? [...next] : null,
     );
   }
-  const full = shown.length > 0 && shown.every((m) => selected.has(m.code));
+  function batch(list, label) {
+    const count = list.filter(m => selected.has(m.code)).length;
+    return <input type="checkbox" aria-label={label} disabled={!list.length}
+      ref={el => { if (el) el.indeterminate = count > 0 && count < list.length }}
+      checked={!!count && count === list.length} onChange={ev => update(list, ev.target.checked)} />;
+  }
+  function activate(name) {
+    search("");
+    setGroup(name);
+  }
   return (
     <section className="sp-manual" aria-label="投放国区">
       <div className="sp-tools">
-        <input
-          type="search"
-          aria-label="搜索国区"
-          placeholder="搜索国家、地区或代码"
-          value={query}
-          onChange={(e) => search(e.target.value)}
-        />
-        {(q || group !== "已选") && (
-          <button
-            type="button"
-            disabled={!shown.length}
-            onClick={() => update(shown, !full)}
-          >
-            {full ? "取消全选" : "全选"}
-            {q ? "搜索结果" : group}
-          </button>
-        )}
-        <button
-          type="button"
-          disabled={selected.size === markets.length}
-          onClick={() => update(markets, true)}
-        >
-          全选全球
-        </button>
-        <button
-          type="button"
-          disabled={!selected.size}
-          onClick={() => onChange(null)}
-        >
-          清空
+        <label>{batch(markets, "全球")}全球</label>
+        <input type="search" aria-label="搜索国区" placeholder="搜索国家、地区或代码"
+          value={query} onChange={e => search(e.target.value)} />
+        {q && <label>{batch(shown, "全选搜索结果")}搜索结果（{shown.length}）</label>}
+        <button type="button" onClick={() => activate("已选")} aria-pressed={!q && group === "已选"}>
+          已选（{selected.size}）
         </button>
       </div>
       <div className="sp-groups">
-        {[...marketGroups, "已选"].map((g) => (
-          <button
-            key={g}
-            type="button"
-            aria-pressed={!q && group === g}
-            onClick={() => {
-              search("");
-              setGroup(g);
-            }}
-          >
-            {g}
-            {g === "已选" ? " (" + areas.length + ")" : ""}
-          </button>
-        ))}
+        {marketGroups.map(g => {
+          const list = markets.filter(m => m.group === g);
+          return <div className="flex items-center" key={g}>
+            {batch(list, "全选" + g)}
+            <button type="button" aria-pressed={!q && group === g} onClick={() => activate(g)}>
+              {g} <span className="text-xs">{list.filter(m => selected.has(m.code)).length}/{list.length}</span>
+            </button>
+          </div>
+        })}
       </div>
       <div className="sp-market-grid">
         {shown.map((m) => (
@@ -83,7 +63,7 @@ export function SplashChoices({ areas, onChange }) {
               checked={selected.has(m.code)}
               onChange={(e) => update([m], e.target.checked)}
             />
-            {m.label}
+            <span>{m.label} <bdi className="text-xs text-slate-500">{m.code}</bdi></span>
           </label>
         ))}
         {!shown.length && <span>{q ? "未找到匹配国区" : "尚未选择国区"}</span>}

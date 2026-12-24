@@ -1,3 +1,4 @@
+import { imageUrl } from '../../admin/splashAssets';
 import React, { useEffect, useRef } from 'react';
 import { getLangRowStatus } from './homeOperationHelpers';
 
@@ -49,7 +50,7 @@ function CoverUploadControls({
       <div className={`flex items-center ${compact ? 'gap-2' : 'gap-3'} flex-wrap`}>
         {coverValue && (
           <img
-            src={coverValue}
+            src={imageUrl(coverValue)}
             alt={`${lang.label} 配图预览`}
             className={`${thumbClassName} object-cover rounded border border-gray-200 bg-white shrink-0`}
           />
@@ -101,7 +102,6 @@ export default function HomeOperationLangList({
   titleMaxLength = undefined,
   showCover = false,
   inlineCover = false,
-  coverAspect = 'landscape',
   coverLabel = '独立配图',
   showBody = false,
   bodyField = 'bodyText',
@@ -210,7 +210,6 @@ export default function HomeOperationLangList({
 
   const shortTitleHeader = titleField === 'name' ? '券名' : '标题';
   const showDetailSection = showCover || showBody;
-  const inlineThumbClass = coverAspect === 'vertical' ? 'w-8 h-12' : 'w-16 h-9';
 
   return (
     <section
@@ -317,7 +316,7 @@ export default function HomeOperationLangList({
                       coverLabel={coverLabel}
                       coverValue={langData.cover}
                       coverError={rowErr.cover}
-                      thumbClassName={inlineThumbClass}
+                      thumbClassName="w-16 h-9"
                       compact
                       inputRef={(el) => {
                         fileInputRefs.current[lang.code] = el;

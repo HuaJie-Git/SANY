@@ -1,3 +1,4 @@
+import { imageUrl } from '../../admin/splashAssets';
 import React, { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -104,11 +105,9 @@ export function HomeAppPreviewSimulator({
   const cover = content.cover || itemData?.cover || '';
   const bodyText = content.bodyText || itemData?.bodyText || itemData?.extra?.bodyText || '';
   const source = content.source || itemData?.source || itemData?.extra?.source || '';
-  const isAdModule = moduleKey === 'banner' || moduleKey === 'splash';
+  const isAdModule = moduleKey === 'banner';
   const destType = itemData?.destinationType || itemData?.extra?.destinationType || 'H5外链';
   const link = isAdModule ? (itemData?.link || '') : (content.link || itemData?.link || '');
-  const displayDuration = itemData?.displayDuration || itemData?.extra?.displayDuration || 5;
-  const allowSkip = itemData?.allowSkip !== undefined ? itemData.allowSkip : itemData?.extra?.allowSkip !== false;
   const eventStart = itemData?.eventStart || itemData?.extra?.eventStart || '';
   const eventEnd = itemData?.eventEnd || itemData?.extra?.eventEnd || '';
   const views = itemData?.extra?.views ?? itemData?.views ?? 0;
@@ -275,7 +274,7 @@ export function HomeAppPreviewSimulator({
                 </span>
               </div>
               {cover ? (
-                <img src={cover} alt={title} className="w-full h-32 object-cover" />
+                <img src={imageUrl(cover)} alt={title} className="w-full h-32 object-cover" />
               ) : (
                 <div className="w-full h-24 bg-[#f3f6fa] flex items-center justify-center text-[#6b7487] text-[12px]">
                   暂无封面
@@ -309,34 +308,6 @@ export function HomeAppPreviewSimulator({
             </div>
           ) : (
             <div dir={isRTL ? 'rtl' : 'ltr'} lang={isRTL ? 'ar' : undefined} className="ops-rtl-scope">
-              {moduleKey === 'splash' ? (
-                <div className="relative rounded-lg overflow-hidden border border-gray-200 bg-[#111827]">
-                  {cover ? (
-                    <img src={cover} alt={title} className="w-full h-64 object-cover opacity-90" />
-                  ) : (
-                    <div className="w-full h-64 bg-[#1f2937] flex items-center justify-center text-gray-300 text-[12px]">
-                      开屏素材预览
-                    </div>
-                  )}
-                  {allowSkip && (
-                    <span className="absolute top-2 end-2 px-2 py-1 rounded-full bg-black/60 text-white text-[11px] ops-tabular">
-                      跳过 <bdi dir="ltr">{displayDuration}s</bdi>
-                    </span>
-                  )}
-                  <div className="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black/80 via-black/40 to-transparent text-white">
-                    <div className="text-[13px] font-medium line-clamp-2 break-words">
-                      <bdi>{title}</bdi>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={handlePreviewClick}
-                      className="mt-2 w-full h-8 rounded-md bg-white text-[#111827] text-[12px] font-medium hover:bg-gray-100"
-                    >
-                      查看落地效果
-                    </button>
-                  </div>
-                </div>
-              ) : (
                 <button
                   type="button"
                   onClick={handlePreviewClick}
@@ -344,7 +315,7 @@ export function HomeAppPreviewSimulator({
                 >
                   <div className="relative">
                     {cover ? (
-                      <img src={cover} alt={title} className="w-full h-28 object-cover" />
+                      <img src={imageUrl(cover)} alt={title} className="w-full h-28 object-cover" />
                     ) : (
                       <div className="w-full h-24 bg-[#f3f6fa] flex items-center justify-center text-[#6b7487] text-[12px]">
                         暂无封面图
@@ -387,7 +358,6 @@ export function HomeAppPreviewSimulator({
                     )}
                   </div>
                 </button>
-              )}
             </div>
           )}
 
@@ -501,7 +471,7 @@ export function HomeOperationPreviewModal({ open, item, moduleConfig, onEdit, on
               </div>
             )}
 
-            {(moduleConfig.key === 'banner' || moduleConfig.key === 'splash') && (
+            {(moduleConfig.key === 'banner') && (
               <div className="space-y-1">
                 <div className="text-[12px] text-[#6b7487]">落地目标</div>
                 <div className="text-[#111827] break-all">
