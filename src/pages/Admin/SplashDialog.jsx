@@ -14,7 +14,7 @@ import "./splash.css";
 import { cacheName, englishCode as EN, loopAnimation, readPortrait } from "../../admin/splashAssets";
 
 const languages = SUPPORTED_LANGUAGES.toSorted((a,b) => Number(b.code === EN) - Number(a.code === EN));
-const pages = { "/asset": "资产", "/profile": "我的", "/ai": "AI 助手" };
+const internalPaths = ["/asset", "/profile", "/ai"];
 const durations = Array.from({ length: 10 }, (_, i) => i + 1);
 function Options({ label, value, options, onChange, suffix = "" }) {
   return (
@@ -71,13 +71,6 @@ function Picture({ src, alt, onResult }) {
   if (!src) return <span aria-label="未上传">—</span>;
   if (preview?.src !== src) return <span aria-label="加载中">…</span>;
   return preview.url ? <img src={preview.url} alt={alt} /> : <span title="图片失效">失效</span>;
-}
-export function SplashThumb({ item }) {
-  return (
-    <span className="sp-thumb">
-      <Picture src={item.languages?.[EN]?.cover || item.cover} alt="开屏" />
-    </span>
-  );
 }
 export function SplashDialog({ open, ...props }) {
   return open ? <Form {...props} /> : null;
@@ -196,8 +189,8 @@ function Form({
     if (d.schedule === "day" && !d.start) return "请选择投放日期";
     if (!regions.length) return "请至少选择一个投放国区";
     if (!english) return "请上传英文通用图";
-    if (target === "站内页面" && !Object.hasOwn(pages, d.link))
-      return "请选择可用的站内页面";
+    if (target === "站内页面" && !internalPaths.includes(d.link.trim()))
+      return "请输入有效的站内链接（/asset、/profile 或 /ai）";
     if (target === "H5外链" && !URL.canParse(d.link))
       return "请输入有效的网页地址";
     return validatePublishItem(d, "splash").error;
@@ -384,14 +377,8 @@ function Form({
               <input type="url" aria-label="链接" placeholder="https://" {...field("link")} />
             )}
             {target === "站内页面" && (
-              <select aria-label="目标页面" {...field("link")}>
-                <option value="">选择页面</option>
-                {Object.entries(pages).map(([k, x]) => (
-                  <option key={k} value={k}>
-                    {x}
-                  </option>
-                ))}
-              </select>
+              <input type="text" aria-label="站内链接" placeholder="请输入站内链接，如 /asset"
+                dir="ltr" autoCapitalize="none" spellCheck={false} {...field("link")} />
             )}
           </div>
           <h3 className="sp-lang-title">

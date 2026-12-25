@@ -12,7 +12,7 @@ import {
   deleteHomeModuleItem,
   resetHomeModuleItems,
 } from '../../admin/homeOperationStorage';
-import { SplashDialog, SplashThumb } from './SplashDialog';
+import { SplashDialog } from './SplashDialog';
 import HomeOperationDialog from './HomeOperationDialog';
 import { HomeOperationPreviewModal } from './HomeOperationPreviewModal';
 import {
@@ -504,7 +504,7 @@ const HomeOperationModule = ({
                 <tr className="border-b border-gray-200">
                   {isBannerModule && (
                     <>
-                      <th className="px-3 py-3 text-start">素材与名称</th>
+                      <th className="px-3 py-3 text-start">{splash ? '广告名称' : '素材与名称'}</th>
                       <th className={`px-3 py-3 text-start whitespace-nowrap ${splash ? "w-[18%]" : "w-[116px]"}`}>投放国区</th>
                       <th className={`px-3 py-3 text-start whitespace-nowrap ${splash ? "w-[19.5%]" : "w-[152px]"}`}>投放时段</th>
                       <th className={`px-3 py-3 text-start whitespace-nowrap ${splash ? "w-[12%]" : "w-[88px]"}`}>状态</th>
@@ -570,7 +570,7 @@ const HomeOperationModule = ({
                         <>
                           <td className="px-3 py-3">
                             <div className="flex items-center gap-3 min-w-0">
-                              {splash ? <SplashThumb item={item} /> : item.cover ? (
+                              {!splash && (item.cover ? (
                                 <img
                                   src={imageUrl(item.cover)}
                                   alt={item.title}
@@ -578,7 +578,7 @@ const HomeOperationModule = ({
                                 />
                               ) : (
                                 <EmptyCoverThumb />
-                              )}
+                              ))}
                               <button
                                 type="button"
                                 onClick={() => setPreviewItem(item)}
@@ -586,7 +586,6 @@ const HomeOperationModule = ({
                                 className="flex-1 min-w-0 font-medium text-[#111827] hover:text-[#1668c7] truncate text-start"
                               >
                                 {item.title}
-                                {splash && <small className="block text-gray-500 font-normal truncate">{item.extra?.displayDuration || 5} 秒 · {item.extra?.frequency || '每日首次'} · {item.extra?.allowSkip === false ? '不可跳过' : '可跳过'}</small>}
                               </button>
                             </div>
                           </td>
