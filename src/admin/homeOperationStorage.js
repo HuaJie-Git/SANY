@@ -939,7 +939,18 @@ export function validatePublishItem(item, moduleKey) {
   // 目标类型与链接联动分别校验（R-002）
   const link = (item.link || '').trim();
   const destType = item.extra?.destinationType;
-  if (destType === 'H5外链') {
+  if (moduleKey === 'splash' && destType && destType !== '不跳转') {
+    const webpage = /^https?:\/\//i.test(link) && URL.canParse(link);
+    if (destType === '站内页面') {
+      if (!['/asset', '/profile', '/ai'].includes(link))
+        return { valid: false, error: '请输入有效的原生页面路径（/asset、/profile 或 /ai）' };
+    } else if (destType === '小程序' || destType === 'H5离线包') {
+      if (!webpage && !/^\/?[\w.-]+(?:\/[^\s\\]*)?(?:[?#][^\s]*)?$/.test(link))
+        return { valid: false, error: '请输入有效的' + destType + '链接或页面路径' };
+    } else if (!['web', 'H5外链'].includes(destType) || !webpage) {
+      return { valid: false, error: '请输入有效的网页地址' };
+    }
+  } else if (destType === 'H5外链') {
     if (!link) {
       return { valid: false, error: '发布失败：目标类型为“H5外链”时须填写跳转链接' };
     }

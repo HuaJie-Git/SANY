@@ -14,13 +14,21 @@ import "./splash.css";
 import { cacheName, englishCode as EN, loopAnimation, readPortrait } from "../../admin/splashAssets";
 
 const languages = SUPPORTED_LANGUAGES.toSorted((a,b) => Number(b.code === EN) - Number(a.code === EN));
-const internalPaths = ["/asset", "/profile", "/ai"];
+// 保留已有 APP 识别的跳转值，只调整后台显示名称。
+const destinations = {
+  不跳转: { label: "不跳转" },
+  站内页面: { label: "原生", placeholder: "请输入原生页面路径，如 /asset" },
+  小程序: { label: "小程序", placeholder: "请输入小程序链接或页面路径" },
+  H5离线包: { label: "H5离线包", placeholder: "请输入离线包链接或页面路径" },
+  web: { label: "web", placeholder: "https://", type: "url" },
+  H5外链: { label: "外部链接", placeholder: "https://", type: "url" },
+};
 const durations = Array.from({ length: 10 }, (_, i) => i + 1);
-function Options({ label, value, options, onChange, suffix = "" }) {
+function Options({ label, value, options, onChange, suffix = "", labels }) {
   return (
     <label>{label}
       <select value={value} onChange={ev => onChange(ev.target.value)}>
-        {options.map(option => <option key={option} value={option}>{option}{suffix}</option>)}
+        {options.map(option => <option key={option} value={option}>{labels?.[option]?.label ?? option}{suffix}</option>)}
       </select>
     </label>
   );
@@ -111,6 +119,7 @@ function Form({
   const e = d.extra,
     regions = d.targetRegions,
     target = e.destinationType;
+  const destination = destinations[target];
   const english = d.languages[EN]?.cover;
   function field(key) {
     return { value: d[key], onChange: ev => change({ [key]: ev.target.value }) };
@@ -189,10 +198,6 @@ function Form({
     if (d.schedule === "day" && !d.start) return "请选择投放日期";
     if (!regions.length) return "请至少选择一个投放国区";
     if (!english) return "请上传英文通用图";
-    if (target === "站内页面" && !internalPaths.includes(d.link.trim()))
-      return "请输入有效的站内链接（/asset、/profile 或 /ai）";
-    if (target === "H5外链" && !URL.canParse(d.link))
-      return "请输入有效的网页地址";
     return validatePublishItem(d, "splash").error;
   }
   const conflict = useRef(null);
@@ -371,14 +376,12 @@ function Form({
             </label>
           </div>
           <div className="sp-controls">
-            <Options label="统一跳转" value={target} options={["不跳转", "H5外链", "站内页面"]}
+            <Options label="统一跳转" value={target} options={Object.keys(destinations)} labels={destinations}
               onChange={destinationType => change({ extra: { ...e, destinationType }, link: "" })} />
-            {target === "H5外链" && (
-              <input type="url" aria-label="链接" placeholder="https://" {...field("link")} />
-            )}
-            {target === "站内页面" && (
-              <input type="text" aria-label="站内链接" placeholder="请输入站内链接，如 /asset"
-                dir="ltr" autoCapitalize="none" spellCheck={false} {...field("link")} />
+            {destination?.placeholder && (
+              <input type={destination.type ?? "text"} aria-label={destination.label + "地址"}
+                placeholder={destination.placeholder} dir="ltr" autoCapitalize="none"
+                spellCheck={false} {...field("link")} />
             )}
           </div>
           <h3 className="sp-lang-title">
