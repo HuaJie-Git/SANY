@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useCallback } from 'react';
+import React, { useState, useMemo } from 'react';
 import { readStoredCoupons, COUPON_SOURCE_TABS, COUPON_STATUS_FILTERS, formatAmount } from '../../data/coupons';
 
 /**
@@ -7,55 +7,23 @@ import { readStoredCoupons, COUPON_SOURCE_TABS, COUPON_STATUS_FILTERS, formatAmo
  * 参考图：IMG-001
  * 包含：
  * 1. 顶栏白底、品牌蓝高亮、返回箭头、手机框适配
- * 2. 一级分类：全部、优惠券、星星兑换、满额返利（取同源数据，真实空态，返回保留分类）
+ * 2. 一级分类：优惠券、星星兑换、满额返利（取同源数据，真实空态，返回保留分类）
  * 3. 二级状态筛选：全部状态、可用、未激活、暂停使用、已使用、已失效（按当前来源分类计算数量，返回保留筛选）
  * 4. 券卡片：可使用额度、总额度、锁定额度、币种、名称、有效期、状态、查看详情
  * 5. 底部既有两个按钮：代金券使用记录（只读历史抽屉）、获取代金券（跳转星星兑换）
  */
 
-let lastVoucherSourceTab = 'all';
+const couponFilters = COUPON_STATUS_FILTERS.filter((filter) => filter.key !== 'used');
+let lastVoucherSourceTab = 'coupon';
 let lastVoucherStatusFilter = 'available';
 
 export default function Vouchers({ onBack, onNavigate, onRequireLogin: _onRequireLogin }) {
   const rawCoupons = readStoredCoupons();
 
-  // 全部来源中是否包含非优惠券的实际数据并需其旧筛选（含非优惠券且具有已使用状态或使用记录）
-  const hasNonCouponUsed = useMemo(() => {
-    return rawCoupons.some(
-      (c) => c && c.category && c.category !== 'coupon' && (c.status === 'used' || (Array.isArray(c.usedRecords) && c.usedRecords.length > 0))
-    );
-  }, [rawCoupons]);
-
-  // 根据当前一级来源分类动态确定可用的二级状态筛选（COUPON-013最新更正：恢复“全部状态”第一、“可用”第二）：
-  // 1. 星星兑换 / 满额返利：保留原有筛选逻辑（包含全部状态、可用、未激活、暂停使用、已使用、已失效）
-  // 2. 优惠券分类：严格对齐上游文档4类状态，不把“已使用”设为独立状态（隐藏“已使用”）
-  // 3. 全部来源：若当前全都是优惠券或无非优惠券已使用旧数据，则隐藏“已使用”；仅当全部来源中有非优惠券实际数据并需其旧筛选时才保留
-  const getSupportedStatusFilters = useCallback((sourceTab) => {
-    if (sourceTab === 'stars' || sourceTab === 'rebate') {
-      return COUPON_STATUS_FILTERS;
-    }
-    if (sourceTab === 'coupon') {
-      return COUPON_STATUS_FILTERS.filter((f) => f.key !== 'used');
-    }
-    // sourceTab === 'all'
-    if (hasNonCouponUsed) {
-      return COUPON_STATUS_FILTERS;
-    }
-    return COUPON_STATUS_FILTERS.filter((f) => f.key !== 'used');
-  }, [hasNonCouponUsed]);
-
   // AC-002: 返回保留来源分类与状态筛选
   const [activeSourceTab, setActiveSourceTab] = useState(() => lastVoucherSourceTab);
-  const [activeStatusFilter, setActiveStatusFilter] = useState(() => {
-    if (lastVoucherStatusFilter === 'used') {
-      const allowedFilters = getSupportedStatusFilters(lastVoucherSourceTab);
-      if (!allowedFilters.some((f) => f.key === 'used')) {
-        lastVoucherStatusFilter = 'all';
-        return 'all';
-      }
-    }
-    return lastVoucherStatusFilter;
-  });
+  const [activeStatusFilter, setActiveStatusFilter] = useState(lastVoucherStatusFilter);
+  const activeStatusFilters = activeSourceTab === 'coupon' ? couponFilters : COUPON_STATUS_FILTERS;
   const [toastMessage, setToastMessage] = useState('');
   const [showHistoryModal, setShowHistoryModal] = useState(false);
 
@@ -76,10 +44,8 @@ export default function Vouchers({ onBack, onNavigate, onRequireLogin: _onRequir
   const handleSourceTabChange = (key) => {
     lastVoucherSourceTab = key;
     setActiveSourceTab(key);
-    // COUPON-011: 切换分类时处理当前已使用筛选：
-    // 若当前选中的是“已使用”，且目标分类不包含“已使用”筛选（如优惠券分类，或无非优惠券已使用旧数据的全部分类），重置为 all
-    const targetFilters = getSupportedStatusFilters(key);
-    if (activeStatusFilter === 'used' && !targetFilters.some((f) => f.key === 'used')) {
+    // 优惠券没有独立的“已使用”筛选。
+    if (key === 'coupon' && activeStatusFilter === 'used') {
       lastVoucherStatusFilter = 'all';
       setActiveStatusFilter('all');
     }
@@ -90,22 +56,8 @@ export default function Vouchers({ onBack, onNavigate, onRequireLogin: _onRequir
     setActiveStatusFilter(key);
   };
 
-  // COUPON-011: 动态二级状态筛选
-  const activeStatusFilters = useMemo(() => {
-    return getSupportedStatusFilters(activeSourceTab);
-  }, [activeSourceTab, getSupportedStatusFilters]);
-
-  // 安全保障：若当前处于不可用筛选状态，自动修正为 'all'，勿错误过滤/隐藏数据
-  const effectiveStatusFilter = useMemo(() => {
-    if (activeStatusFilter === 'used' && !activeStatusFilters.some((f) => f.key === 'used')) {
-      return 'all';
-    }
-    return activeStatusFilter;
-  }, [activeStatusFilter, activeStatusFilters]);
-
   // AC-002 / AC-005: 当前来源分类下的券列表
   const sourceCoupons = useMemo(() => {
-    if (activeSourceTab === 'all') return rawCoupons;
     return rawCoupons.filter((c) => c.category === activeSourceTab);
   }, [rawCoupons, activeSourceTab]);
 
@@ -113,7 +65,6 @@ export default function Vouchers({ onBack, onNavigate, onRequireLogin: _onRequir
   const sourceTabCounts = useMemo(() => {
     const list = rawCoupons;
     return {
-      all: list.length,
       coupon: list.filter((c) => c.category === 'coupon').length,
       stars: list.filter((c) => c.category === 'stars').length,
       rebate: list.filter((c) => c.category === 'rebate').length,
@@ -134,9 +85,9 @@ export default function Vouchers({ onBack, onNavigate, onRequireLogin: _onRequir
 
   // 根据二级状态最终过滤
   const filteredCoupons = useMemo(() => {
-    if (effectiveStatusFilter === 'all') return sourceCoupons;
-    return sourceCoupons.filter((item) => item.status === effectiveStatusFilter);
-  }, [sourceCoupons, effectiveStatusFilter]);
+    if (activeStatusFilter === 'all') return sourceCoupons;
+    return sourceCoupons.filter((item) => item.status === activeStatusFilter);
+  }, [sourceCoupons, activeStatusFilter]);
 
   const handleCouponClick = (coupon) => {
     if (!onNavigate) return;
@@ -160,8 +111,8 @@ export default function Vouchers({ onBack, onNavigate, onRequireLogin: _onRequir
     return records;
   }, [rawCoupons]);
 
-  // COUPON-013: 全部和优惠券来源分类隐藏底栏，星星兑换、满额返利保留入口及原行为
-  const isBottomBarHidden = activeSourceTab === 'all' || activeSourceTab === 'coupon';
+  // COUPON-013: 优惠券分类隐藏底栏，星星兑换、满额返利保留入口及原行为
+  const isBottomBarHidden = activeSourceTab === 'coupon';
 
   return (
     <div className="relative flex flex-col h-full bg-white text-gray-900 select-none overflow-hidden">
@@ -193,7 +144,7 @@ export default function Vouchers({ onBack, onNavigate, onRequireLogin: _onRequir
         </div>
       </header>
 
-      {/* 一级来源选项卡栏：全部、优惠券、星星兑换、满额返利 */}
+      {/* 一级来源选项卡栏：优惠券、星星兑换、满额返利 */}
       <nav aria-label="权益中心分类" className="flex border-b border-gray-100 px-3 bg-white shrink-0 overflow-x-auto no-scrollbar gap-1">
         {COUPON_SOURCE_TABS.map((tab) => {
           const isActive = activeSourceTab === tab.key;
@@ -202,6 +153,7 @@ export default function Vouchers({ onBack, onNavigate, onRequireLogin: _onRequir
             <button
               type="button"
               key={tab.key}
+              aria-pressed={isActive}
               onClick={() => handleSourceTabChange(tab.key)}
               className={`relative py-3 px-2 text-xs sm:text-sm font-medium whitespace-nowrap transition-colors ${
                 isActive ? 'text-[#089ded] font-bold' : 'text-gray-500 hover:text-gray-800'
@@ -219,7 +171,7 @@ export default function Vouchers({ onBack, onNavigate, onRequireLogin: _onRequir
       {/* 二级状态筛选栏：全部状态、可用、未激活、暂停使用、已失效（按当前来源分类计算） */}
       <div className="flex items-center gap-2 px-4 py-2 bg-[#fafbfc] border-b border-gray-100 shrink-0 overflow-x-auto no-scrollbar">
         {activeStatusFilters.map((filter) => {
-          const isActive = effectiveStatusFilter === filter.key;
+          const isActive = activeStatusFilter === filter.key;
           const filterCount = filter.key === 'all' ? statusCounts.all : (statusCounts[filter.key] ?? 0);
           return (
             <button
@@ -272,7 +224,7 @@ export default function Vouchers({ onBack, onNavigate, onRequireLogin: _onRequir
                 ? '该分类暂无代金券'
                 : '没有数据'}
             </p>
-            {effectiveStatusFilter !== 'all' && (
+            {activeStatusFilter !== 'all' && (
               <button
                 type="button"
                 onClick={() => handleStatusFilterChange('all')}
@@ -444,7 +396,7 @@ export default function Vouchers({ onBack, onNavigate, onRequireLogin: _onRequir
         )}
       </main>
 
-      {/* 底部按钮栏（固定吸底，完全对齐截图 IMG-001；COUPON-013：在“全部”和“优惠券”分类均隐藏底栏，星星兑换与满额返利保留入口及原行为） */}
+      {/* 底部按钮栏（固定吸底，完全对齐截图 IMG-001；COUPON-013：仅在“优惠券”分类隐藏底栏，星星兑换与满额返利保留入口及原行为） */}
       {!isBottomBarHidden && (
         <footer className="sticky bottom-0 z-20 border-t border-gray-100 bg-white px-4 py-3 pb-6 flex items-center gap-3 shrink-0 shadow-sm">
           {/* 左侧浅灰按钮：代金券使用记录 */}

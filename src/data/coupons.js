@@ -388,7 +388,6 @@ export const LONG_TEXT_COUPON = {
 };
 
 export const COUPON_SOURCE_TABS = [
-  { key: 'all', label: '全部' },
   { key: 'coupon', label: '优惠券' },
   { key: 'stars', label: '星星兑换' },
   { key: 'rebate', label: '满额返利' },
