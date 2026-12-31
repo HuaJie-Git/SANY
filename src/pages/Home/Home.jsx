@@ -4,6 +4,7 @@ import PhoneFrame from '../../components/PhoneFrame/PhoneFrame';
 import TopNav from '../../components/TopNav/TopNav';
 import GuestTopNav from '../../components/TopNav/GuestTopNav';
 import QuickAccess from '../../components/QuickAccess/QuickAccess';
+import HomeNotices, { NoticeDetail } from './HomeNotices';
 import RecentView from '../../components/RecentView/RecentView';
 import MyTasksSummary from '../../components/MyTasks/MyTasksSummary';
 import DeviceStartup from '../../components/DeviceStartup/DeviceStartup';
@@ -160,6 +161,7 @@ const DIVISION_GUIDE_VERSION = '2026.08-division-switch-v1';
 const ACCESSIBLE_SCOPE_SIGNATURE = BUSINESS_SCOPES.map((scope) => scope.id).join('|');
 
 const Home = () => {
+  const [notice, setNotice] = useState(null);
   const [activeTab, setActiveTab] = useState('home');
   const [showPublishPage, setShowPublishPage] = useState(false);
   const [showDeviceStartupList, setShowDeviceStartupList] = useState(false);
@@ -1656,6 +1658,11 @@ const Home = () => {
   }
 
   return (
+    <>
+      {notice && (
+        <NoticeDetail key={notice.id} notice={notice} onSelect={setNotice} onBack={() => setNotice(null)} />
+      )}
+      <div hidden={Boolean(notice)}>
     <PhoneFrame
       experienceMode={experienceMode}
       showExperienceNotice={experienceMode && !showDivisionSwitcher}
@@ -1664,7 +1671,7 @@ const Home = () => {
       statusTime={experienceMode ? '7:46' : '9:41'}
       showStatusProfile={experienceMode}
       batteryPercent={experienceMode ? '75' : undefined}
-      contentRoundedTop={experienceMode}
+      contentRoundedTop
       showFeedback={experienceMode}
       onFeedback={() => setShowCustomerVoice(true)}
       showServiceRail={experienceMode}
@@ -1741,8 +1748,10 @@ const Home = () => {
           className="bg-bg-gray h-full overflow-y-auto [overflow-anchor:none]"
           style={{ overflowAnchor: 'none' }}
         >
+          <HomeNotices onSelect={setNotice} inactive={Boolean(notice)} />
           {/* 快捷功能入口 */}
           <QuickAccess
+            onGraySurface
             key={currentDivision.id}
             onNavigate={(action) => handleBusinessNavigate(action)}
             primaryItems={currentDivision.isGlobal ? null : currentDivision.quickItems}
@@ -1819,6 +1828,8 @@ const Home = () => {
         {divisionToast && <div className="absolute bottom-24 left-1/2 z-[100] -translate-x-1/2 max-w-[80%] rounded-full bg-black/75 px-4 py-2 text-[12px] text-white whitespace-normal break-words text-center pointer-events-none" dir="auto">{divisionToast}</div>}
       </>
     </PhoneFrame>
+      </div>
+    </>
   );
 };
 

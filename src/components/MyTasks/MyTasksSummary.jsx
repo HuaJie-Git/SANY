@@ -3,7 +3,6 @@ import { BASE_TASKS, GUEST_TASKS } from '../../data/tasks';
 
 const MyTasksSummary = ({ tenantType = 'enterprise', onTaskListClick, onTaskClick, demoMode = false }) => {
   const [tasks, setTasks] = useState([]);
-  const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
 
   // 模拟加载任务数据
@@ -16,9 +15,7 @@ const MyTasksSummary = ({ tenantType = 'enterprise', onTaskListClick, onTaskClic
 
     // 加载对应模式的数据
     const all = demoMode ? GUEST_TASKS : BASE_TASKS;
-    const limit = demoMode ? 1 : 3;
-    setTasks(all.slice(0, limit)); // 游客模式显示1条，基线显示前3条
-    setTotal(all.length);
+    setTasks(all.slice(0, 1));
     setLoading(false);
   }, [tenantType, demoMode]);
 
@@ -93,31 +90,28 @@ const MyTasksSummary = ({ tenantType = 'enterprise', onTaskListClick, onTaskClic
   // 渲染加载状态
   if (loading) {
     return (
-      <div className="px-4 py-3">
+      <div className="px-3 pt-3">
         <div className="flex items-center justify-between mb-3">
           <div className="text-[16px] font-medium text-text-primary">我的任务</div>
         </div>
         <div className="space-y-3">
-          {[1, 2, 3].map((i) => (
-            <div key={i} className="animate-pulse">
+          <div className="animate-pulse">
               <div className="h-4 bg-gray-200 rounded w-3/4 mb-2"></div>
               <div className="h-3 bg-gray-200 rounded w-1/2 mb-2"></div>
               <div className="h-3 bg-gray-200 rounded w-2/3"></div>
-            </div>
-          ))}
+          </div>
         </div>
       </div>
     );
   }
-
   return (
-    <div className="px-4 py-3">
+    <div className="px-3 pt-3 pb-0">
       {/* 标题栏 */}
       <div className="flex items-center justify-between mb-3">
         <div className="text-[16px] font-medium text-text-primary">我的任务</div>
         {demoMode ? (
           <div
-            className="text-[12px] text-text辅助 cursor-pointer flex items-center gap-0.5"
+            className="text-[14px] text-slate-600 cursor-pointer flex items-center gap-0.5"
             onClick={onTaskListClick}
           >
             查看全部
@@ -127,7 +121,7 @@ const MyTasksSummary = ({ tenantType = 'enterprise', onTaskListClick, onTaskClic
           </div>
         ) : (
           <div
-            className="text-[12px] text-text辅助 cursor-pointer flex items-center"
+            className="text-[14px] text-slate-600 cursor-pointer flex items-center"
             onClick={onTaskListClick}
           >
             更多
@@ -139,7 +133,7 @@ const MyTasksSummary = ({ tenantType = 'enterprise', onTaskListClick, onTaskClic
       </div>
 
       {/* 任务列表 */}
-      <div className="bg-white rounded-[11px] overflow-hidden shadow-sm">
+      <div className="bg-white rounded-[9px] overflow-hidden">
       {tasks.length === 0 ? (
         // 空状态
         <div className="text-center py-6">
@@ -156,7 +150,7 @@ const MyTasksSummary = ({ tenantType = 'enterprise', onTaskListClick, onTaskClic
           {tasks.map((task) => (
             <div
               key={task.taskId}
-              className="px-3 py-3 cursor-pointer hover:bg-gray-50 transition-colors"
+              className="px-3 py-2.5 cursor-pointer hover:bg-gray-50 transition-colors"
               onClick={() => onTaskClick && onTaskClick(task)}
             >
               {/* 第一行：优先级 + 标题 + 状态 */}
@@ -165,9 +159,9 @@ const MyTasksSummary = ({ tenantType = 'enterprise', onTaskListClick, onTaskClic
                   <span className={`px-1.5 py-0.5 rounded text-xs font-medium ${getPriorityStyle(task.priority)}`}>
                     {getPriorityText(task.priority)}
                   </span>
-                  <span className="text-sm font-medium text-gray-900 truncate">{task.title}</span>
+                  <span className="text-[15px] font-medium text-gray-900 truncate">{task.title}</span>
                 </div>
-                <span className={`px-2 py-0.5 rounded text-xs ${getStatusStyle(task.status)}`}>
+                <span className={`shrink-0 ms-1 px-2.5 py-1 rounded-full text-xs ${getStatusStyle(task.status)}`}>
                   {getStatusText(task.status)}
                 </span>
               </div>
@@ -188,24 +182,6 @@ const MyTasksSummary = ({ tenantType = 'enterprise', onTaskListClick, onTaskClic
             </div>
           ))}
 
-          {/* 任务查看全部/更多 */}
-          {demoMode ? (
-            <div className="text-center text-sm text-[#00A9E8] cursor-pointer py-2" onClick={onTaskListClick}>
-              还有 {total - tasks.length} 个任务，查看全部
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="inline-block ml-1">
-                <path d="M9 18l6-6-6-6" />
-              </svg>
-            </div>
-          ) : (
-            total > 3 && (
-              <div className="text-center text-sm text-[#00A9E8] cursor-pointer py-2" onClick={onTaskListClick}>
-                还有 {total - 3} 个任务，查看全部
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="inline-block ml-1">
-                  <path d="M9 18l6-6-6-6" />
-                </svg>
-              </div>
-            )
-          )}
         </div>
       )}
       </div>

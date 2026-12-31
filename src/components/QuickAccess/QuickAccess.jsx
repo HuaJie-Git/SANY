@@ -1,3 +1,4 @@
+import HomeShortcutIcon from './HomeShortcutIcon';
 import React, { useState, useRef } from 'react';
 
 const LOGIN_REQUIRED_NAMES = [
@@ -15,6 +16,7 @@ const LOGIN_REQUIRED_NAMES = [
 ];
 
 const QuickAccess = ({
+  onGraySurface = false,
   onNavigate,
   onUnavailable,
   primaryItems,
@@ -87,15 +89,15 @@ const QuickAccess = ({
   const secondScreenItems = demoMode ? guestSecondScreenItems : defaultSecondScreenItems;
 
   // 动态高度计算
-  const firstScreenHeight = 96; // 第一屏高度
-  const secondScreenHeight = Math.ceil(secondScreenItems.length / 5) * 88; // 第二屏高度
+  const firstScreenHeight = 83; // 第一屏高度
+  const secondScreenHeight = Math.ceil(secondScreenItems.length / 5) * 104; // 第二屏高度
   const currentHeight = currentScreen === 0 ? firstScreenHeight : secondScreenHeight;
 
   const handleScroll = () => {
     if (scrollRef.current) {
       const scrollLeft = scrollRef.current.scrollLeft;
-      const screenWidth = 343;
-      const newScreen = Math.round(scrollLeft / screenWidth);
+      const screenWidth = scrollRef.current.clientWidth;
+      const newScreen = Math.round(Math.abs(scrollLeft) / screenWidth);
       setCurrentScreen(newScreen);
     }
   };
@@ -376,7 +378,7 @@ const QuickAccess = ({
     };
 
     return (
-      <div className="relative w-[56px] h-[56px] bg-white rounded-xl flex items-center justify-center shadow-sm border border-gray-100">
+      <div className="relative h-12 w-14 flex items-center justify-center">
         {getIcon(iconName)}
         {badge && (
           <span
@@ -391,7 +393,7 @@ const QuickAccess = ({
   };
 
   return (
-    <div className="relative px-4 pt-3 pb-1 bg-white">
+    <div className={`relative px-3 pt-3 pb-1 ${onGraySurface ? 'bg-transparent' : 'bg-white'}`}>
       {/* 横向滚动区域 - 动态高度 */}
       <div
         ref={scrollRef}
@@ -405,20 +407,21 @@ const QuickAccess = ({
         onScroll={handleScroll}
       >
         {/* 第一屏 - 5个图标，第5个半隐藏 */}
-        <div className="flex-shrink-0 w-[343px] overflow-hidden" style={{ scrollSnapAlign: 'start' }}>
-          <div className="flex" style={{ gap: '12px' }}>
+        <div className="flex-shrink-0 w-full overflow-hidden" style={{ scrollSnapAlign: 'start' }}>
+          <div className="flex" style={{ gap: '8px' }}>
             {firstScreenItems.map((item) => {
               const badge = item.badge || (item.name === '我要询价' || item.target === 'inquiry' ? 'hot' : null);
               return (
                 <button
                   type="button"
                   key={item.id}
-                  className={`flex flex-col items-center flex-shrink-0 ${item.isHalfHidden ? 'opacity-60' : ''}`}
-                  style={{ width: '64px' }}
+                  className="relative flex h-20 w-[21%] shrink-0 flex-col items-center justify-center gap-2 rounded-[9px] bg-white px-0.5 active:bg-orange-50"
                   onClick={() => handleFunctionClick(item)}
+                  title={item.name}
                 >
-                  {renderIcon(item.icon, badge)}
-                  <span className="text-[11px] text-text-primary mt-1 text-center">{item.name}</span>
+                  <HomeShortcutIcon name={item.icon} fallback={renderIcon(item.icon)} />
+                  {badge && <span className="absolute end-2 top-1 rounded-full bg-[#da261a] px-1 text-[9px] font-semibold leading-[13px] text-white">{badge === 'hot' ? 'Hot' : badge}</span>}
+                  <span className="line-clamp-2 text-center text-xs font-medium leading-4 text-[#1e2026] [overflow-wrap:anywhere]">{item.name}</span>
                 </button>
               );
             })}
@@ -426,12 +429,12 @@ const QuickAccess = ({
         </div>
 
         {/* 第二屏 - 两行图标 */}
-        <div className="flex-shrink-0 w-[343px]" style={{ scrollSnapAlign: 'start' }}>
+        <div className="flex-shrink-0 w-full" style={{ scrollSnapAlign: 'start' }}>
           <div className="grid grid-cols-5 gap-y-2">
             {secondScreenItems.map((item) => {
               const badge = item.badge || (item.name === '我要询价' || item.target === 'inquiry' ? 'hot' : null);
               return (
-                <button type="button" key={item.id} className="flex flex-col items-center" style={{ width: '68px' }} onClick={() => handleFunctionClick(item)}>
+                <button type="button" key={item.id} className="flex flex-col items-center" style={{ width: '100%' }} onClick={() => handleFunctionClick(item)}>
                   {renderIcon(item.icon, badge)}
                   <span className="text-[11px] text-text-primary mt-1 text-center">{item.name}</span>
                 </button>
@@ -443,8 +446,8 @@ const QuickAccess = ({
 
       {/* 滚动点 */}
       <div className="flex justify-center gap-1.5 mt-1">
-        <div className={`w-[6px] h-[6px] rounded-full transition-colors ${currentScreen === 0 ? 'bg-[#00A9E8]' : 'bg-gray-300'}`}></div>
-        <div className={`w-[6px] h-[6px] rounded-full transition-colors ${currentScreen === 1 ? 'bg-[#00A9E8]' : 'bg-gray-300'}`}></div>
+        <div className={`h-1 rounded-full transition-all ${currentScreen === 0 ? 'w-2 bg-slate-700' : 'w-3.5 bg-gray-300'}`}></div>
+        <div className={`h-1 rounded-full transition-all ${currentScreen === 1 ? 'w-2 bg-slate-700' : 'w-3.5 bg-gray-300'}`}></div>
       </div>
     </div>
   );

@@ -5,14 +5,14 @@ const INITIAL_ITEMS = [
   {
     id: 1,
     type: 'asset',
-    image: 'images/优惠活动/挖掘机/挖掘机_08.jpg',
+    image: 'images/审核/挖掘机.jpg',
     name: 'SANY 挖掘机',
     code: 'PY2342343284324',
   },
   {
     id: 2,
     type: 'asset',
-    image: 'images/优惠活动/三一起重机/三一起重机_08.jpg',
+    image: 'images/审核/起重机.jpg',
     name: 'SANY 起重机',
     code: 'PY2342343284327',
   },
@@ -76,7 +76,7 @@ const RecentView = ({ onNavigate, demoMode = false }) => {
   const handleHorizontalScroll = (e) => {
     const container = e.currentTarget;
     const reachedEnd = container.scrollWidth > container.clientWidth
-      && container.scrollLeft + container.clientWidth >= container.scrollWidth - 12;
+      && Math.abs(container.scrollLeft) + container.clientWidth >= container.scrollWidth - 12;
     if (reachedEnd && !hasEnteredListRef.current) {
       hasEnteredListRef.current = true;
       onNavigate?.('recentList');
@@ -91,7 +91,7 @@ const RecentView = ({ onNavigate, demoMode = false }) => {
       <img
         src={item.image}
         alt={item.name}
-        className="w-full h-[100px] object-cover"
+        className={`w-full h-[100px] ${item.type === 'asset' ? 'object-contain' : 'object-cover'}`}
         onError={(e) => {
           e.target.style.display = 'none';
           e.target.nextSibling.style.display = 'flex';
@@ -158,8 +158,8 @@ const RecentView = ({ onNavigate, demoMode = false }) => {
     );
 
     const cardInfo = (
-      <div className="p-2">
-        <div className="text-[14px] font-medium text-text-primary truncate">{item.name}</div>
+      <div className="px-3 pt-2">
+        <div className="text-[15px] font-medium text-text-primary truncate">{item.name}</div>
         {item.type === 'activity' ? (
           <div className="flex items-center gap-1 mt-1">
             {item.status && (
@@ -168,7 +168,7 @@ const RecentView = ({ onNavigate, demoMode = false }) => {
             <span className="text-[10px] text-gray-400">07.01-07.31</span>
           </div>
         ) : (
-          <div className="text-[12px] text-text-secondary truncate">{item.code}</div>
+          <div className="text-[13px] mt-1 text-slate-500 truncate">{item.code}</div>
         )}
       </div>
     );
@@ -177,7 +177,7 @@ const RecentView = ({ onNavigate, demoMode = false }) => {
       case 'asset':
         return (
           <div
-            className="w-[160px] h-[168px] bg-white rounded-[11px] overflow-hidden shadow-sm flex-shrink-0 cursor-pointer group relative"
+            className="w-[150px] h-[168px] bg-white rounded-[9px] overflow-hidden flex-shrink-0 cursor-pointer group relative"
             onClick={() => handleCardClick(item)}
           >
             {cardContent}
@@ -187,7 +187,7 @@ const RecentView = ({ onNavigate, demoMode = false }) => {
       case 'audit':
         return (
           <div
-            className="w-[160px] h-[168px] bg-white rounded-[11px] overflow-hidden shadow-sm flex-shrink-0 cursor-pointer group relative"
+            className="w-[150px] h-[168px] bg-white rounded-[9px] overflow-hidden flex-shrink-0 cursor-pointer group relative"
             onClick={() => handleCardClick(item)}
           >
             {cardContent}
@@ -201,7 +201,7 @@ const RecentView = ({ onNavigate, demoMode = false }) => {
       case 'accessory':
         return (
           <div
-            className="w-[160px] h-[168px] bg-white rounded-[11px] overflow-hidden shadow-sm flex-shrink-0 cursor-pointer group relative"
+            className="w-[150px] h-[168px] bg-white rounded-[9px] overflow-hidden flex-shrink-0 cursor-pointer group relative"
             onClick={() => handleCardClick(item)}
           >
             {cardContent}
@@ -211,7 +211,7 @@ const RecentView = ({ onNavigate, demoMode = false }) => {
       case 'activity':
         return (
           <div
-            className="w-[160px] h-[168px] bg-white rounded-[11px] overflow-hidden shadow-sm flex-shrink-0 cursor-pointer group relative"
+            className="w-[150px] h-[168px] bg-white rounded-[9px] overflow-hidden flex-shrink-0 cursor-pointer group relative"
             onClick={() => handleCardClick(item)}
           >
             {cardContent}
@@ -230,21 +230,21 @@ const RecentView = ({ onNavigate, demoMode = false }) => {
   };
 
   return (
-    <div className="px-4 pt-4 pb-0">
+    <div className="px-3 pt-2 pb-0">
       <div className="flex items-center justify-between mb-3">
         <h3 className="text-[16px] font-medium text-text-primary">最近查看</h3>
         <span
-          className="text-[12px] text-text辅助 cursor-pointer"
+          className="text-[14px] text-slate-600 cursor-pointer"
           onClick={handleDetailClick}
         >
-          详情 &gt;
+          详情 ›
         </span>
       </div>
       {displayItems.length === 0 ? (
         <div className="text-[13px] text-gray-400 py-6 text-center">暂无最近查看记录</div>
       ) : (
         <div
-          className="flex overflow-x-auto gap-3 pb-1"
+          className="flex overflow-x-auto gap-3"
           onScroll={handleHorizontalScroll}
           aria-label="最近查看卡片"
         >

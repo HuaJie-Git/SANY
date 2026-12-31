@@ -19,27 +19,27 @@ const DeviceStartup = ({
   // 选中/高亮的时段索引（例如第13小时）
   const highlightedIndex = 13;
   // 颜色规范
-  const normalColor = '#BEE7F9'; // 未选中状态（浅蓝）
-  const highlightedColor = '#009EF0'; // 选中/高亮状态（主蓝）
+  const normalColor = '#12adf1'; // 未选中状态（浅蓝）
+  const highlightedColor = '#067bd8'; // 选中/高亮状态（主蓝）
 
   const displayLocation = demoMode ? (location === '美国·纽约州-希恩街880号' ? '中国' : (location || '中国')) : location;
   const displayReportTime = demoMode ? (reportTime === '2024-12-28 18:03 (GMT+8)' ? '2026-09-23 08:30 (UTC+8)' : (reportTime || '2026-09-23 08:30 (UTC+8)')) : reportTime;
 
   return (
-    <div className="px-4 py-3">
+    <div className="px-3 pt-3 pb-0">
       {/* 标题栏 */}
       <div className="flex items-center justify-between mb-3">
         <h3 className="text-[16px] font-medium text-text-primary">{title}</h3>
-        <span className="text-[12px] text-text辅助 cursor-pointer" onClick={onShowList}>{actionLabel} &gt;</span>
+        <span className="text-[14px] text-slate-600 cursor-pointer" onClick={onShowList}>{actionLabel} ›</span>
       </div>
 
       {/* 设备信息卡片 */}
-      <div className="bg-white rounded-[11px] p-4 shadow-sm">
+      <div className="bg-white rounded-[9px] p-4">
         {/* 开机曲线柱状图 - 在最上面 */}
         <div className="mb-4">
           <div className="flex">
             {/* 纵坐标 */}
-            <div className="flex flex-col justify-between text-[10px] text-text辅助 mr-1 h-[80px]">
+            <div className="flex flex-col justify-between text-[10px] text-text辅助 mr-1 h-[100px]">
               <span>10</span>
               <span>8</span>
               <span>6</span>
@@ -49,13 +49,13 @@ const DeviceStartup = ({
             </div>
             {/* 柱状图 */}
             <div className="flex-1">
-              <div className="h-[80px] flex items-end gap-[2px]">
+              <div className="h-[100px] flex items-end gap-[5px] bg-[repeating-linear-gradient(to_bottom,#edf1f5_0px,#edf1f5_1px,transparent_1px,transparent_20px)]">
                 {hourlyData.map((height, index) => (
                   <div
                     key={index}
-                    className="flex-1 rounded-t"
+                    className="flex-1 rounded-t-[1px]"
                     style={{
-                      height: `${height * 8}px`,
+                      height: `${height * 10}px`,
                       backgroundColor: index === highlightedIndex ? highlightedColor : normalColor
                     }}
                   />
@@ -207,7 +207,7 @@ const DeviceStartup = ({
         ) : (
           <div className="flex justify-center">
             <div
-              className="flex items-center gap-1 text-[12px] text-text辅助 cursor-pointer"
+              className="flex items-center gap-1 text-[14px] text-slate-600 cursor-pointer"
               onClick={onShowList}
             >
               <span>更多</span>

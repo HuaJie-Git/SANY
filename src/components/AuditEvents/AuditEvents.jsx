@@ -63,10 +63,10 @@ const AuditEvents = ({ onCategoryClick, demoMode = false, onRequireLogin: _onReq
 
   if (!demoMode) {
     return (
-      <div className="px-4 py-3">
+      <div className="px-3 pt-3 pb-0">
         <div className="flex items-center justify-between mb-3">
           <h3 className="text-[16px] font-medium text-text-primary">审核事件</h3>
-          <div className="flex items-center gap-1 text-[12px] text-text辅助 cursor-pointer">
+          <div className="flex items-center gap-1 text-[14px] text-slate-600 cursor-pointer">
             <span>过去30天</span>
             <svg width="12" height="12" viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg">
               <path d="M3 4.5L6 7.5L9 4.5" stroke="#999" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
@@ -74,7 +74,7 @@ const AuditEvents = ({ onCategoryClick, demoMode = false, onRequireLogin: _onReq
           </div>
         </div>
 
-        <div className="bg-white rounded-[11px] overflow-hidden shadow-sm">
+        <div className="bg-white rounded-[9px] overflow-hidden">
           {baseEvents.map((event, index) => (
             <div
               key={event.id}
@@ -117,7 +117,7 @@ const AuditEvents = ({ onCategoryClick, demoMode = false, onRequireLogin: _onReq
   }
 
   return (
-    <div className="px-4 py-3">
+    <div className="px-3 pt-3 pb-0">
       {/* 标题栏 */}
       <div className="flex items-center justify-between mb-3">
         <h3 className="text-[16px] font-bold text-gray-900">审核事件</h3>
@@ -136,7 +136,7 @@ const AuditEvents = ({ onCategoryClick, demoMode = false, onRequireLogin: _onReq
       </div>
 
       {/* 审核事件卡片容器 - 游客态按顺序展示“设备异常”与“检查异常” */}
-      <div className="bg-white rounded-2xl divide-y divide-gray-100 shadow-sm border border-gray-100/80 overflow-hidden">
+      <div className="bg-white rounded-[9px] divide-y divide-gray-100 border border-gray-100/80 overflow-hidden">
         {guestAuditItems.map((item) => (
           <div
             key={item.id}

@@ -15,17 +15,17 @@ const TopNav = ({
   return (
     <div className="w-full">
       {/* 导航栏 - 不再需要渐变背景，由PhoneFrame统一提供 */}
-      <div className="h-[60px] flex items-center justify-between px-4 pt-1">
+      <div className="h-[66px] flex items-center justify-between px-4 pt-1">
         {/* SanVIST 品牌始终保留，切换业务域后仅在下方显示本地化短名 */}
         <div className="relative">
           <button
             type="button"
-            className={`flex min-w-[92px] items-center gap-1 rounded-xl px-2 py-1 text-left ${hasMultipleDivisions ? 'bg-white/12' : ''}`}
+            className="flex min-w-[92px] items-center gap-1 rounded-xl py-1 text-start"
             onClick={hasMultipleDivisions ? onDivisionClick : undefined}
             aria-label={hasMultipleDivisions ? `当前首页：${currentDivision?.shortName}，点击切换` : `当前首页：${currentDivision?.shortName}`}
           >
             <span className="min-w-0">
-              <span className="block whitespace-nowrap leading-4"><b className="text-[16px] italic text-white">San</b><span className="text-[16px] font-medium text-white">VIST</span></span>
+              <span className="block text-[19px] font-bold italic leading-5 tracking-[0.035em] text-white">SANVIST</span>
               {!currentDivision?.isGlobal && <span className="block max-w-[76px] truncate text-[10px] leading-3 text-white/80">{currentDivision?.badge}</span>}
             </span>
             {hasMultipleDivisions && (
@@ -45,14 +45,14 @@ const TopNav = ({
 
         {/* 搜索框 */}
         <div
-          className="mx-2.5 flex h-[32px] min-w-0 flex-1 cursor-pointer items-center rounded-full bg-white/20 px-3"
+          className="mx-2.5 flex h-[40px] min-w-0 flex-1 cursor-pointer items-center rounded-full bg-sky-950/20 px-3"
           onClick={onSearchClick}
         >
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" className="mr-2">
             <circle cx="7" cy="7" r="5.5" stroke="white" strokeOpacity="0.7"/>
             <path d="M11 11L14 14" stroke="white" strokeOpacity="0.7" strokeLinecap="round"/>
           </svg>
-          <span className="text-white/70 text-[12px] flex-1">搜索</span>
+          <span className="text-white text-[15px] flex-1">搜索</span>
           {/* 扫码图标在搜索框内 */}
           <div className="cursor-pointer" onClick={(event) => { event.stopPropagation(); onScanClick?.(); }}>
             <svg width="18" height="18" viewBox="0 0 1024 1024" fill="white">
@@ -66,7 +66,7 @@ const TopNav = ({
         </div>
 
         {/* 功能按钮 */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-4">
           {/* 通知 */}
           <div className="relative cursor-pointer" onClick={onNotificationClick}>
             <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -81,13 +81,12 @@ const TopNav = ({
           </div>
 
           {/* 更多 */}
-          <div className="cursor-pointer" onClick={onMoreClick}>
-            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <circle cx="10" cy="4" r="1.5" fill="white"/>
-              <circle cx="10" cy="10" r="1.5" fill="white"/>
-              <circle cx="10" cy="16" r="1.5" fill="white"/>
+          <button type="button" aria-label="全部应用" onClick={onMoreClick}>
+            <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="1.7">
+              <circle cx="12" cy="12" r="10" />
+              <path strokeLinecap="round" d="M6.5 12h11M12 6.5v11" />
             </svg>
-          </div>
+          </button>
         </div>
       </div>
     </div>
